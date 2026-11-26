@@ -4,6 +4,7 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 
 ## Unreleased
 * Fixed ZIP file loading failures (from archives created from some tools), and ZIP load errors are now reported consistently
+* Exiting no longer hangs if a background thread is stuck
 
 ## 3.0.6 - November 18, 2026
 * Fixed GB, GBC and GBA games running slow on PAL (576i) 50Hz output
