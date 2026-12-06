@@ -8,6 +8,8 @@
  * Preferences save/load to XML file
  ***************************************************************************/
 
+#include <stddef.h>
+
 bool SavePrefs();
 bool SavePrefsAndWait();
 bool LoadPrefs();
@@ -19,3 +21,9 @@ bool SavePalettes(bool silent);
 bool LoadPalettes();
 void SetPalette(const char *gameName);
 bool SavePaletteAs(bool silent, const char *name);
+
+// Folder that holds settings.xml (false if not known yet). Files that belong next
+// to the settings use it too, eg. favorites.txt.
+bool GetPrefsFolder(char * folder, size_t folderSize);
+// Rewrites a stored usb:/ usb2:/ usb3:/ path to the USB slot the same file is in now
+void RemapUsbPathIfNeeded(char * path, size_t pathSize);

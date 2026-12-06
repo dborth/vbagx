@@ -26,6 +26,7 @@ Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your conso
   - [Artwork](#artwork)
   - [Network Shares (SMB)](#network-shares-smb)
 - [File Browser](#file-browser)
+  - [Favorites](#favorites)
 - [Gameplay](#gameplay)
 - [Saves](#saves)
 - [Cheats](#cheats)
@@ -83,6 +84,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Upscaling filters — hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX on Wii U — plus scanlines
 - Native loading/saving of ROMs and Cartridge Saves from Goomba (a GB emulator for GBA)
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
+- **Favorites** — press **+** (**Start** on GameCube) on a game to mark it with a star. All favorites are collected in a **Favorites** folder on the device list, across SD, USB and SMB, and the game list reopens there after a game or a restart. See [Favorites](#favorites)
 - Cover art / screenshot / artwork preview support
 - Open source
 
@@ -317,6 +319,14 @@ Network Shares (SMB) uses `libsmb2` on all platforms, with the SMB dialect auto-
 ## File Browser
 
 The File Browser loads automatically on startup and lists the contents of your `vbagx/roms` folder (or wherever you've pointed Load Folder — see [Storage](#storage)). Click a game — uncompressed, or zipped in a `.zip`/`.7z` archive — to load it. When choosing a file, use left/right to page up or down. ROMs in a `.zip` must be the first file in the archive, or you'll get an error.
+
+### Favorites
+
+Press **+** (**Start** on GameCube) on a game in the list to add it to your favorites, and again to remove it. A favorite has a star at the right end of its row. Folders and files inside a 7z archive can't be favorites; the 7z itself can.
+
+The **Favorites** entry at the bottom of the device list opens a folder with all your favorites, from every device, sorted by name. Games load from it like from any other folder, and **+** removes an entry. After a game or a restart, the game list opens in Favorites again if that is where you left it.
+
+The list is kept in `favorites.txt` next to `settings.xml`, one path per line, up to 300 favorites.
 
 ## Gameplay
 
