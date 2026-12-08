@@ -699,7 +699,7 @@ int BrowserLoadFile()
 {
 	int device;
 
-	if(InFavoritesView())
+	if(InVirtualListView())
 		return BrowserLoadFavorite();
 
 	if(!FindDevice(browser.dir, &device))
@@ -731,6 +731,7 @@ int BrowserLoadFile()
 		AutoLoadOnGameOpen();
 
 		LoadCheatFile();
+		RecordRecentLoad(); // (needs browser.dir and the selection, so before ResetBrowser())
 		ResetBrowser();
 	}
 	CancelAction();
@@ -788,7 +789,6 @@ int AddDeviceListing()
 		i++;
 	}
 
-	i += AddFavoritesListingEntry(i);
 	return i;
 }
 

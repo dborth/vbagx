@@ -84,7 +84,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Upscaling filters — hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX on Wii U — plus scanlines
 - Native loading/saving of ROMs and Cartridge Saves from Goomba (a GB emulator for GBA)
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
-- **Favorites** — press **+** (**Start** on GameCube) on a game to mark it with a star. All favorites are collected in a **Favorites** folder on the device list, across SD, USB and SMB, and the game list reopens there after a game or a restart. See [Favorites](#favorites)
+- **Favorites and Recent** — press **+** (**Start** on GameCube) on a game to mark it with a star. The game list has three modes, **Browse | Favorites | Recent**, that you step through with **L** / **R**: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The game list reopens in the mode you left it in after a game or a restart. See [Favorites](#favorites)
 - Cover art / screenshot / artwork preview support
 - Open source
 
@@ -324,9 +324,9 @@ The File Browser loads automatically on startup and lists the contents of your `
 
 Press **+** (**Start** on GameCube) on a game in the list to add it to your favorites, and again to remove it. A favorite has a star at the right end of its row. Folders and files inside a 7z archive can't be favorites; the 7z itself can.
 
-The **Favorites** entry at the bottom of the device list opens a folder with all your favorites, from every device, sorted by name. Games load from it like from any other folder, and **+** removes an entry. After a game or a restart, the game list opens in Favorites again if that is where you left it.
+The **Favorites** mode of the game list (press **L** / **R**, or **-** on a Wiimote, to change modes) shows all your favorites, from every device, sorted by name. Games load from it like from any other folder, and **+** removes an entry. The **Recent** mode shows the last 8 games you played, newest first; **+** there adds or removes a favorite. Each mode remembers its selection, and Browse remembers its folder. After a game or a restart, the game list opens in the mode you left it in.
 
-The list is kept in `favorites.txt` next to `settings.xml`, one path per line, up to 300 favorites.
+The lists are kept in `favorites.txt` (up to 300 favorites) and `recent.txt` next to `settings.xml`, one path per line.
 
 ## Gameplay
 

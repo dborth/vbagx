@@ -15,7 +15,7 @@
 class GuiImage;
 class GuiShape;
 
-#define FILE_PAGESIZE 			9
+#define FILE_PAGESIZE 			8		// rows per page (MAX_RECENT, the length of the Recent list, is one page)
 
 //!Resolves the source PNG path for a preview image, given a browser index.
 //!Return false (leaving outPath untouched) if entry index has no preview image.
@@ -30,7 +30,10 @@ typedef void (*GuiPreviewImageChangedCB)(void * context, GuiImage * target, bool
 class GuiGameBrowser : public GuiElement
 {
 	public:
-		GuiGameBrowser(int w, int h);
+		//!\param stripH Height of the context strip across the top of the card (0: none)
+		//!\param barH Height of the bar across the bottom of the card (0: none); the owner puts the
+		//!hints in it. The rows and the scrollbar use the card between the two.
+		GuiGameBrowser(int w, int h, int stripH = 0, int barH = 0);
 		~GuiGameBrowser();
 		void resetState();
 		void setFocus(int f);
@@ -48,7 +51,23 @@ class GuiGameBrowser : public GuiElement
 		//!Forces the next update() to re-resolve and re-request the current selection's preview,
 		//!and drops every cached/in-flight entry.
 		void refreshPreview();
+
+		//!Sets the strip's text (where the list is, or what it holds) and, at its right end, where the selection is in it
+		//!\param position The selection's place in the list, 1 to total (0: not shown)
+		void setContext(const char * text, int position, int total);
 	protected:
+		int stripH;
+		int barH;
+		int trackY;
+		GuiShape * barShape;
+		GuiShape * barLine;
+		GuiShape * stripShape;
+		GuiShape * stripLine;
+		GuiText * stripText;
+		GuiText * stripPos;		// "of 13", at the right end
+		GuiText * stripIndex;	// the "2" before it. They are two texts so "of 13" is drawn the same whatever the number is:
+		bool stripHasPos;		// the glyphs are placed on whole pixels, so after a digit of another width "of" would get different spacing
+
 		GuiText * fileListText[FILE_PAGESIZE];
 		GuiShape * fileListBg[FILE_PAGESIZE];
 		GuiImage * fileListIcon[FILE_PAGESIZE];

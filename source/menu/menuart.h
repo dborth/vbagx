@@ -24,13 +24,14 @@
 class MenuButtonShape : public GuiShape
 {
 	public:
-		enum Kind { LONG, LARGE, NORMAL, SHORT, SMALL };
+		//!COMPACT is the smaller button of the game list page, with its lighter shadow
+		enum Kind { LONG, LARGE, NORMAL, SHORT, SMALL, COMPACT };
 
 		MenuButtonShape(Kind kind) :
 			GuiShape(widthOf(kind), heightOf(kind)), kind(kind)
 		{
 			setCorners(GuiCorners(radiusOf(kind)));
-			setStyle(MenuButtonStyle());
+			setStyle(MenuButtonStyle(kind == COMPACT));
 		}
 
 		//!A button with this shape stretches to fit its label (see GuiButton::setAutoFit())
@@ -42,6 +43,7 @@ class MenuButtonShape : public GuiShape
 				case LARGE: return MENU_BTN_LARGE_LABEL_INSET;
 				case SHORT: return MENU_BTN_SHORT_LABEL_INSET;
 				case SMALL: return MENU_BTN_SMALL_LABEL_INSET;
+				case COMPACT: return MENU_BTN_COMPACT_LABEL_INSET;
 				default: return MENU_BTN_NORMAL_LABEL_INSET;
 			}
 		}
@@ -58,6 +60,7 @@ class MenuButtonShape : public GuiShape
 				case LARGE: return MENU_BTN_LARGE_W;
 				case SHORT: return MENU_BTN_SHORT_W;
 				case SMALL: return MENU_BTN_SMALL_W;
+				case COMPACT: return MENU_BTN_COMPACT_MIN_W;
 				default: return MENU_BTN_NORMAL_W;
 			}
 		}
@@ -69,6 +72,7 @@ class MenuButtonShape : public GuiShape
 				case LARGE: return MENU_BTN_LARGE_H;
 				case SHORT: return MENU_BTN_SHORT_H;
 				case SMALL: return MENU_BTN_SMALL_H;
+				case COMPACT: return MENU_BTN_COMPACT_H;
 				default: return MENU_BTN_NORMAL_H;
 			}
 		}
@@ -80,6 +84,7 @@ class MenuButtonShape : public GuiShape
 				case LARGE: return MENU_BTN_LARGE_RADIUS;
 				case SHORT: return MENU_BTN_SHORT_RADIUS;
 				case SMALL: return MENU_BTN_SMALL_RADIUS;
+				case COMPACT: return MENU_BTN_COMPACT_RADIUS;
 				default: return MENU_BTN_NORMAL_RADIUS;
 			}
 		}
@@ -253,6 +258,55 @@ class MenuButton : public GuiButton
 		MenuButtonShape face;
 };
 
+//!The smaller button of the game list and settings pages: a COMPACT face with an icon at the left and the
+//!label beside it. Exactly as wide as its label needs: the same space left of the icon, between icon and label, and
+//!right of the label on every button, so a longer translation gets a wider button and a short one a narrower one.
+//!widthFor() says how wide, for placing buttons side by side.
+//!
+//!   MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, 44, MENU_SETTINGS_BTN_Y, &trigB);
+class MenuCompactButton : public GuiButton
+{
+	public:
+		static int widthFor(const char * text, int minWidth = 0)
+		{
+			GuiText measure(text, MENU_BTN_COMPACT_FONT, (PixelColor){0, 0, 0, 255});
+			return std::max(minWidth, (int)measure.getTextWidth() + MENU_BTN_COMPACT_TEXT_ROOM);
+		}
+
+		//!\param width 0: as wide as the label needs
+		MenuCompactButton(const char * text, GuiImageData * iconData, ALIGN_H h, ALIGN_V v, int x, int y,
+			GuiTrigger * extra = nullptr, int width = 0) :
+			GuiButton(width > 0 ? width : widthFor(text), MENU_BTN_COMPACT_H),
+			labelTxt(text, MENU_BTN_COMPACT_FONT, (PixelColor){0, 0, 0, 255}), face(MenuButtonShape::COMPACT), iconImg(iconData)
+		{
+			// sized here, from the label alone: auto-fit would shrink the font to make a pair of these fit side by side
+			setAutoFit(false);
+			face.setSize(getWidth(), MENU_BTN_COMPACT_H);
+			iconImg.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
+			iconImg.setPosition(MENU_BTN_COMPACT_ICON_X, 0);
+			labelTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
+			labelTxt.setPosition(MENU_BTN_COMPACT_LABEL_X, MENU_BTN_COMPACT_LABEL_Y);
+
+			setAlignment(h, v);
+			setPosition(x, y);
+			setLabel(&labelTxt);
+			setIcon(&iconImg);
+			setImage(&face);
+			setTrigger(MenuPrimaryTrigger());
+			if(extra)
+				setTrigger(extra);
+			setEffectGrow();
+		}
+
+		//!The button points at its own label, face and icon, so it can't be copied
+		MenuCompactButton(const MenuCompactButton&) = delete;
+		MenuCompactButton& operator=(const MenuCompactButton&) = delete;
+
+		GuiText labelTxt;
+		MenuButtonShape face;
+		GuiImage iconImg;
+};
+
 //!A large tile button: icon above a wrapped label, centered at the top of its window, placed by x and y.
 //!wrapPad is how much narrower than the button the label wraps.
 //!
@@ -346,7 +400,8 @@ class MenuBarShape : public GuiShape
 
 		MenuBarShape(Edge edge) :
 			GuiShape(platform->getVideo()->getScreenWidth() + 2 * MENU_BAR_BLEED,
-					(edge == TOP ? MENU_BAR_TOP_H : MENU_BAR_BOTTOM_H) + MENU_BAR_BLEED)
+					(edge == TOP ? MENU_BAR_TOP_H : MENU_BAR_BOTTOM_H) + MENU_BAR_BLEED),
+			edge(edge)
 		{
 			setPaint(edge == TOP ? MenuBarTopPaint() : MenuBarBottomPaint());
 			if(edge == TOP)
@@ -360,6 +415,17 @@ class MenuBarShape : public GuiShape
 				setPosition(-MENU_BAR_BLEED, MENU_BAR_BLEED);
 			}
 		}
+
+		//!Makes the bar this tall on screen (the part that bleeds off the edge is extra). A page that
+		//!sets a different height must put the standard one back when it ends. compact: the lighter shadow.
+		void setBarHeight(int h, bool compact)
+		{
+			setSize(platform->getVideo()->getScreenWidth() + 2 * MENU_BAR_BLEED, h + MENU_BAR_BLEED);
+			setPaint(edge == TOP ? MenuBarTopPaint(compact) : MenuBarBottomPaint(compact));
+		}
+
+	private:
+		Edge edge;
 };
 
 //!The page behind everything: a vertical gradient over the whole screen

@@ -8,6 +8,7 @@
 #include "GuiGameBrowser.h"
 #include "../filelist.h"
 #include "../filebrowser.h"
+#include "../favorites.h"
 
 // Layout of the browser, in design pixels. The browser is one rounded card: the rows
 // sit inset from its edge, with the scrollbar column down the right side.
@@ -28,6 +29,9 @@
 #define ROW_TEXT_X_ICON		34
 #define ROW_TEXT_PAD		6		// room kept at the row's right end
 #define ROW_STAR_INSET		6		// favorite star: distance from the row's right edge
+#define ROW_FONT			18
+#define STRIP_FONT			15
+#define STRIP_SPACE			5		// between the position and "of 13"
 
 //! Step size (in rows) for one scroll action while the on-screen scrollbar
 //! arrow is held, based on how long it's been held continuously.
@@ -51,8 +55,8 @@ static PixelColor rowPressColor(PixelColor tint, PixelColor accent)
 	return c;
 }
 
-GuiGameBrowser::GuiGameBrowser(int w, int h)
-	: previewDefaultImage(default_preview_png)
+GuiGameBrowser::GuiGameBrowser(int w, int h, int stripH, int barH)
+	: previewDefaultImage(default_preview_png), stripH(stripH), barH(barH), trackY(SB_TRACK_Y + stripH)
 {
 	width = w;
 	height = h;
@@ -64,8 +68,8 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 	const GuiTheme& theme = GuiTheme::current();
 	const int rowWidth = w - BROWSER_PAD - ROW_GAP - SB_WIDTH - SB_INSET;
-	const int rowTop = (h - FILE_PAGESIZE * ROW_HEIGHT) / 2;	// rows centred in the card
-	const int trackHeight = h - 2 * SB_TRACK_Y;
+	const int rowTop = stripH + (h - stripH - barH - FILE_PAGESIZE * ROW_HEIGHT) / 2;	// rows centred between the strip and the bar
+	const int trackHeight = h - stripH - barH - 2 * SB_TRACK_Y;
 	scrollTravel = trackHeight - SB_THUMB_HEIGHT;
 
 	trigA = new GuiTrigger;
@@ -79,6 +83,67 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	cardShape->setParent(this);
 	cardShape->setCorners(GuiCorners(theme.radius));
 	cardShape->setStyle(theme.cardStyle());
+
+	// the strip across the top of the card: where the list is, or what it holds
+	stripShape = nullptr;
+	stripLine = nullptr;
+	stripText = nullptr;
+	stripPos = nullptr;
+	stripIndex = nullptr;
+	stripHasPos = false;
+	if(stripH > 0)
+	{
+		const float r = theme.radius - 1.0f;
+		stripShape = new GuiShape(w - 2, stripH - 1);
+		stripShape->setParent(this);
+		stripShape->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		stripShape->setPosition(1, 1);
+		stripShape->setCorners(GuiCorners(r, r, 0.0f, 0.0f));
+		stripShape->setPaint(GuiPaint().color(theme.surface));
+
+		stripLine = new GuiShape(w - 2, 1);
+		stripLine->setParent(this);
+		stripLine->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		stripLine->setPosition(1, stripH);
+		stripLine->setPaint(GuiPaint().color(theme.outline));
+
+		// (centred in the strip, with the same nudge as the rows' text)
+		stripText = new GuiText(nullptr, STRIP_FONT, theme.textMuted);
+		stripText->setParent(stripShape);
+		stripText->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
+		stripText->setPosition(13, ROW_TEXT_Y);
+		stripText->setMaxWidth(w - 26 - 70);
+
+		stripPos = new GuiText(nullptr, STRIP_FONT - 2, theme.textMuted);
+		stripPos->setParent(stripShape);
+		stripPos->setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
+		stripPos->setPosition(-13, ROW_TEXT_Y);
+
+		stripIndex = new GuiText(nullptr, STRIP_FONT - 2, theme.textMuted);
+		stripIndex->setParent(stripShape);
+		stripIndex->setAlignment(ALIGN_H::RIGHT, ALIGN_V::MIDDLE);
+		stripIndex->setPosition(-13, ROW_TEXT_Y);
+	}
+
+	// the bar across the bottom: the same gray as the strip, with the card's bottom corners
+	barShape = nullptr;
+	barLine = nullptr;
+	if(barH > 0)
+	{
+		const float r = theme.radius - 1.0f;
+		barShape = new GuiShape(w - 2, barH - 2);
+		barShape->setParent(this);
+		barShape->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		barShape->setPosition(1, h - barH + 1);
+		barShape->setCorners(GuiCorners(0.0f, 0.0f, r, r));
+		barShape->setPaint(GuiPaint().color(theme.surface));
+
+		barLine = new GuiShape(w - 2, 1);
+		barLine->setParent(this);
+		barLine->setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		barLine->setPosition(1, h - barH);
+		barLine->setPaint(GuiPaint().color(theme.outline));
+	}
 
 	iconFolder = new GuiImageData(icon_folder_png);
 	iconSD = new GuiImageData(icon_sd_png);
@@ -97,7 +162,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	trackShape = new GuiShape(SB_TRACK_WIDTH, trackHeight);
 	trackShape->setParent(this);
 	trackShape->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	trackShape->setPosition(-(SB_INSET + (SB_WIDTH - SB_TRACK_WIDTH) / 2), SB_TRACK_Y);
+	trackShape->setPosition(-(SB_INSET + (SB_WIDTH - SB_TRACK_WIDTH) / 2), trackY);
 	trackShape->setCapsule();
 	trackShape->setPaint(GuiPaint().color(theme.outline));
 
@@ -130,7 +195,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	arrowUpBtn->setImage(arrowUpShape);
 	arrowUpBtn->setIcon(arrowUpGlyph);
 	arrowUpBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	arrowUpBtn->setPosition(-SB_INSET, BROWSER_PAD);
+	arrowUpBtn->setPosition(-SB_INSET, BROWSER_PAD + stripH);
 	arrowUpBtn->setSelectable(false);
 	arrowUpBtn->setClickable(false);
 	arrowUpBtn->setHoldable(true);
@@ -141,7 +206,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	arrowDownBtn->setImage(arrowDownShape);
 	arrowDownBtn->setIcon(arrowDownGlyph);
 	arrowDownBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	arrowDownBtn->setPosition(-SB_INSET, -BROWSER_PAD);
+	arrowDownBtn->setPosition(-SB_INSET, -(BROWSER_PAD + barH));
 	arrowDownBtn->setSelectable(false);
 	arrowDownBtn->setClickable(false);
 	arrowDownBtn->setHoldable(true);
@@ -151,7 +216,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 	scrollbarBoxBtn->setParent(this);
 	scrollbarBoxBtn->setImage(thumbShape);
 	scrollbarBoxBtn->setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	scrollbarBoxBtn->setPosition(-SB_INSET, SB_TRACK_Y);
+	scrollbarBoxBtn->setPosition(-SB_INSET, trackY);
 	scrollbarBoxBtn->setMinY(0);
 	scrollbarBoxBtn->setMaxY(scrollTravel);
 	scrollbarBoxBtn->setSelectable(false);
@@ -167,7 +232,7 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 	for(int i=0; i<FILE_PAGESIZE; ++i)
 	{
-		fileListText[i] = new GuiText(nullptr, 20, theme.text);
+		fileListText[i] = new GuiText(nullptr, ROW_FONT, theme.text);
 		fileListText[i]->setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 		fileListText[i]->setPosition(ROW_TEXT_X,ROW_TEXT_Y);
 		fileListText[i]->setMaxWidth(rowWidth - ROW_TEXT_X - ROW_TEXT_PAD);
@@ -180,6 +245,8 @@ GuiGameBrowser::GuiGameBrowser(int w, int h)
 
 		fileList[i] = new GuiButton(rowWidth, ROW_HEIGHT);
 		fileList[i]->setParent(this);
+
+
 		fileList[i]->setLabel(fileListText[i]);
 		fileList[i]->setImage(fileListBg[i]);
 		fileList[i]->setPosition(BROWSER_PAD, rowTop + ROW_HEIGHT*i);
@@ -212,6 +279,14 @@ GuiGameBrowser::~GuiGameBrowser()
 	delete arrowDownBtn;
 	delete scrollbarBoxBtn;
 
+	delete stripText;
+	delete stripPos;
+	delete stripIndex;
+	delete stripShape;
+	delete stripLine;
+	delete barShape;
+	delete barLine;
+
 	delete cardShape;
 	delete trackShape;
 	delete arrowUpShape;
@@ -238,6 +313,25 @@ GuiGameBrowser::~GuiGameBrowser()
 
 		if(fileListIcon[i])
 			delete fileListIcon[i];
+	}
+}
+
+void GuiGameBrowser::setContext(const char * text, int position, int total)
+{
+	if(!stripText)
+		return;
+
+	stripText->setRawText(text ? text : "");
+
+	stripHasPos = position > 0 && total > 0;
+	if(stripHasPos)
+	{
+		char s[24];
+		snprintf(s, sizeof(s), "of %d", total);
+		stripPos->setRawText(s);
+		snprintf(s, sizeof(s), "%d", position);
+		stripIndex->setRawText(s);
+		stripIndex->setPosition(-(13 + stripPos->getTextWidth() + STRIP_SPACE), ROW_TEXT_Y);
 	}
 }
 
@@ -347,15 +441,37 @@ void GuiGameBrowser::draw()
 
 	cardShape->draw();
 
+	if(stripShape)
+	{
+		stripShape->draw();
+		stripLine->draw();
+		stripText->draw();
+		if(stripHasPos)
+		{
+			stripPos->draw();
+			stripIndex->draw();
+		}
+	}
+
+	if(barShape)
+	{
+		barShape->draw();
+		barLine->draw();
+	}
+
 	for(uint32_t i=0; i<FILE_PAGESIZE; ++i)
 	{
 		fileList[i]->draw();
 	}
 
-	trackShape->draw();
-	arrowUpBtn->draw();
-	arrowDownBtn->draw();
-	scrollbarBoxBtn->draw();
+	// nothing to scroll in an empty list
+	if(browser.numEntries > 0)
+	{
+		trackShape->draw();
+		arrowUpBtn->draw();
+		arrowDownBtn->draw();
+		scrollbarBoxBtn->draw();
+	}
 
 	this->updateEffects();
 }
@@ -389,7 +505,7 @@ void GuiGameBrowser::update(InputController * controller)
 	{
 		scrollbarBoxBtn->setPosition(-SB_INSET, 0);
 		// put the thumb's center under the pointer (thumb travels from SB_TRACK_Y)
-		positionWiimote = pad.cursor_y - (SB_TRACK_Y + SB_THUMB_HEIGHT / 2) - scrollbarBoxBtn->getTop();
+		positionWiimote = pad.cursor_y - (trackY + SB_THUMB_HEIGHT / 2) - scrollbarBoxBtn->getTop();
 
 		if(positionWiimote < scrollbarBoxBtn->getMinY())
 			positionWiimote = scrollbarBoxBtn->getMinY();
@@ -628,7 +744,7 @@ void GuiGameBrowser::update(InputController * controller)
 	if(positionWiimote > 0)
 	{
 		position = positionWiimote; // follow wiimote cursor
-		scrollbarBoxBtn->setPosition(-SB_INSET,position+SB_TRACK_Y);
+		scrollbarBoxBtn->setPosition(-SB_INSET,position+trackY);
 	}
 	else if(listChanged || numEntries != browser.numEntries)
 	{
@@ -644,7 +760,7 @@ void GuiGameBrowser::update(InputController * controller)
 		{
 			position = scrollTravel * (browser.pageIndex + FILE_PAGESIZE/2) / (float)browser.numEntries;
 		}
-		scrollbarBoxBtn->setPosition(-SB_INSET,position+SB_TRACK_Y);
+		scrollbarBoxBtn->setPosition(-SB_INSET,position+trackY);
 	}
 
 	listChanged = false;
