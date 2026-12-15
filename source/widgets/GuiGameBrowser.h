@@ -5,6 +5,8 @@
  ***************************************************************************/
 #pragma once
 
+#include "GameBrowserView.h"
+
 #include "libgui/Gui.h"
 
 #include <cstddef>
@@ -14,6 +16,10 @@
 
 class GuiImage;
 class GuiShape;
+class GuiCardChrome;
+class GuiCoverBrowser;
+class GuiViewSwitch;
+
 
 #define FILE_PAGESIZE 			8		// rows per page (MAX_RECENT, the length of the Recent list, is one page)
 
@@ -55,18 +61,27 @@ class GuiGameBrowser : public GuiElement
 		//!Sets the strip's text (where the list is, or what it holds) and, at its right end, where the selection is in it
 		//!\param position The selection's place in the list, 1 to total (0: not shown)
 		void setContext(const char * text, int position, int total);
+
+		//!Shows the list as rows (the default) or as covers. Switching away from the rows frees the
+		//!preview cache (only one image cache is open at a time) and switching back rebuilds it.
+		//!Everything the owner uses (fileList[] clicks, browser.selIndex, triggerUpdate(), resetState(),
+		//!setContext()) works the same in every view; a click on the selected cover arrives as a click
+		//!on its row.
+		//!\return false if the view cannot be shown (compiled out, or not enough memory): the view is unchanged
+		bool setView(GameBrowserView newView);
+		GameBrowserView getView() const { return view; }
+		//!Width of the card in the cover views (the list's card keeps the width given to the constructor).
+		//!Set before the first setView() to a cover view.
+		void setCoverCardWidth(int w) { coverCardWidth = w; }
+		//!The three icons at the top right of the card ask for a view by being clicked. The owner applies it
+		//!(it also has the rest of the screen to rearrange) and calls setView().
+		//!\return true once per such click, with the view asked for
+		bool takeViewRequest(GameBrowserView & view);
 	protected:
 		int stripH;
 		int barH;
 		int trackY;
-		GuiShape * barShape;
-		GuiShape * barLine;
-		GuiShape * stripShape;
-		GuiShape * stripLine;
-		GuiText * stripText;
-		GuiText * stripPos;		// "of 13", at the right end
-		GuiText * stripIndex;	// the "2" before it. They are two texts so "of 13" is drawn the same whatever the number is:
-		bool stripHasPos;		// the glyphs are placed on whole pixels, so after a digit of another width "of" would get different spacing
+		std::unique_ptr<GuiCardChrome> chrome;	//!< the card, its strip and its bar
 
 		GuiText * fileListText[FILE_PAGESIZE];
 		GuiShape * fileListBg[FILE_PAGESIZE];
@@ -76,7 +91,6 @@ class GuiGameBrowser : public GuiElement
 		GuiButton * arrowDownBtn;
 		GuiButton * scrollbarBoxBtn;
 
-		GuiShape * cardShape;
 		GuiShape * trackShape;
 		GuiShape * arrowUpShape;
 		GuiShape * arrowDownShape;
@@ -119,4 +133,20 @@ class GuiGameBrowser : public GuiElement
 		bool previewSelHasPath = false; // whether the selected entry has a preview file to load at all
 		GuiImageData previewDefaultImage; // shown for entries with no preview; the panel is never left empty
 		void showPreview(GuiImageData * img, bool isDefault);
+
+		// what setPreviewImage() was given, so the cache can be rebuilt after a cover view
+		int previewCapacity = 0;
+		int previewRadius = 0;
+		int previewMaxWidth = 0;
+		int previewMaxHeight = 0;
+		void restorePreviewCache();
+
+		// cover views
+		GameBrowserView view = GameBrowserView::List;
+		GuiCoverBrowser * covers = nullptr;
+		GuiViewSwitch * viewSwitch = nullptr;
+		void placeViewSwitch(int cardWidth);
+		int coverCardWidth = 0;
+		void leaveCoverView();
+		void updateCoverView(InputController * controller);
 };

@@ -19,6 +19,7 @@
 #include "vbagx.h"
 #include "vbasupport.h"
 #include "memmanager.h"
+#include "coverflow/CoverMemory.h"
 #include "filebrowser.h"
 #include "fileop.h"
 #include "video.h"
@@ -327,6 +328,9 @@ static void SwitchMemoryModeGBA() {
 }
 
 void SwitchMemoryModeGame() {
+	// The cover pool is carved from the menu's heap, which ChangeMode() is about to destroy. Not inside
+	// ChangeMode(): that holds the decode scratch lock the covers' loader thread may be waiting for.
+	CoverMemory::Release();
 	if(IsGBAGame()) {
 		SwitchMemoryModeGBA();
 	}

@@ -237,6 +237,7 @@ preparePrefsData ()
 	createXMLSetting("rumble", "Rumble", BtoStr(EmuSettings.rumble));
 	createXMLSetting("language", "Language", toStr(EmuSettings.language));
 	createXMLSetting("previewImage", "Preview Image", toStr(EmuSettings.previewImage));
+	createXMLSetting("browserView", "Game List View", toStr(EmuSettings.browserView));
 
 	createXMLSection("Emulation", "Emulation Settings");
 
@@ -561,6 +562,9 @@ static bool decodePrefsData ()
 	loadXMLSetting(&EmuSettings.rumble, "rumble");
 	loadXMLSetting(&EmuSettings.language, "language");
 	loadXMLSetting(&EmuSettings.previewImage, "previewImage");
+	loadXMLSetting(&EmuSettings.browserView, "browserView");
+	if(EmuSettings.browserView < 0 || EmuSettings.browserView >= BROWSERVIEW_LENGTH)
+		EmuSettings.browserView = BROWSERVIEW_LIST; // a hand-edited or newer file
 
 	// Controller Settings
 
@@ -799,6 +803,7 @@ void DefaultSettings()
 	EmuSettings.sfxVolume = 40;
 	EmuSettings.rumble = true;
 	EmuSettings.previewImage = PREVIEWIMAGE_COVER;
+	EmuSettings.browserView = BROWSERVIEW_LIST;
 	
 	EmuSettings.basicPalette = BASICPALETTE_GREEN;
 	

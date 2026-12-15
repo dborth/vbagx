@@ -15,6 +15,7 @@
 #include <ogc/irq.h>
 
 #include "OgcVideoDriver.h"
+#include "OgcTexFormat.h"
 
 #ifdef HW_RVL
 #include "wii/WiiPlatform.h"
@@ -481,9 +482,42 @@ static inline uint32_t OgcTiledPixelOffset(int x, int y, int padWidth)
 	return ((((y >> 2) * (padWidth >> 2) + (x >> 2)) << 5) + ((y & 3) << 2) + (x & 3)) << 1;
 }
 
+size_t OgcImageRenderer::textureBytes(int width, int height, TextureFormat format) const
+{
+	switch(format)
+	{
+		case TextureFormat::RGB565: return OgcTexFormat::rgb565Bytes(width, height);
+		case TextureFormat::RGBA8: return OgcTexFormat::rgba8Bytes(width, height);
+	}
+	return 0;
+}
+
+void * OgcImageRenderer::createTextureInPool(TexturePool & fromPool, int width, int height)
+{
+	// drawTexture() only knows the pool it was given with setTexturePool(): a slot of any other pool would be drawn as RGBA8
+	if(&fromPool != pool || fromPool.format() != TextureFormat::RGB565 || width > fromPool.maxWidth() || height > fromPool.maxHeight())
+		return nullptr;
+	return fromPool.acquire();
+}
+
+u8 OgcImageRenderer::gxFormatOf(void * texture) const
+{
+	if(pool && pool->owns(texture))
+		return GX_TF_RGB565;
+	return GX_TF_RGBA8;
+}
+
 void OgcImageRenderer::loadTextureData(void* texture, const uint8_t* rgba, int width, int height)
 {
 	if(!texture || !rgba) return;
+	if(pool && pool->owns(texture))
+	{
+		if(width > pool->maxWidth() || height > pool->maxHeight())
+			return;	// would run past the end of the slot
+		OgcTexFormat::rgbaToRgb565((uint8_t*)texture, rgba, width, height);
+		DCFlushRange(texture, OgcTexFormat::rgb565Bytes(width, height));
+		return;
+	}
 	uint8_t* dst = (uint8_t*)texture;
 	int padWidth = width + (4 - width % 4) % 4;
 	int padHeight = height + (4 - height % 4) % 4;
@@ -511,6 +545,7 @@ void OgcImageRenderer::loadTextureData(void* texture, const uint8_t* rgba, int w
 void OgcImageRenderer::fillTexture(void* texture, int width, int height, ImageRenderer::PixelSourceFn source, void* userdata)
 {
 	if(!texture || !source) return;
+	if(pool && pool->owns(texture)) return;	// pooled textures are filled from decoded images only
 	uint8_t* dst = (uint8_t*)texture;
 	int padWidth = width + (4 - width % 4) % 4;
 	int padHeight = height + (4 - height % 4) % 4;
@@ -539,6 +574,11 @@ void OgcImageRenderer::fillTexture(void* texture, int width, int height, ImageRe
 
 void OgcImageRenderer::destroyTexture(void * texture)
 {
+	if(texture && pool && pool->owns(texture))
+	{
+		pool->release(texture);
+		return;
+	}
 	if(texture)
 		memspace_free(texture);
 }
@@ -550,7 +590,7 @@ void OgcImageRenderer::drawTexture(void * texture, float xpos, float ypos, uint1
 
 	GXTexObj texObj;
 
-	GX_InitTexObj(&texObj, texture, width, height, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+	GX_InitTexObj(&texObj, texture, width, height, gxFormatOf(texture), GX_CLAMP, GX_CLAMP, GX_FALSE);
 	GX_LoadTexObj(&texObj, GX_TEXMAP0);
 	GX_InvalidateTexAll();
 
@@ -588,6 +628,34 @@ void OgcImageRenderer::drawTexture(void * texture, float xpos, float ypos, uint1
 	GX_TexCoord2f32(0, 1);
 	GX_End();
 	GX_LoadPosMtxImm (GXmodelView2D, GX_PNMTX0);
+
+	GX_SetTevOp (GX_TEVSTAGE0, GX_PASSCLR);
+	GX_SetVtxDesc (GX_VA_TEX0, GX_NONE);
+}
+
+void OgcImageRenderer::drawTextureQuad(void * texture, uint16_t width, uint16_t height, const float corners[8], const float uvs[8], uint8_t alpha)
+{
+	if(!texture)
+		return;
+
+	GXTexObj texObj;
+
+	GX_InitTexObj(&texObj, texture, width, height, gxFormatOf(texture), GX_CLAMP, GX_CLAMP, GX_FALSE);
+	GX_LoadTexObj(&texObj, GX_TEXMAP0);
+	GX_InvalidateTexAll();
+
+	GX_SetTevOp (GX_TEVSTAGE0, GX_MODULATE);
+	GX_SetVtxDesc (GX_VA_TEX0, GX_DIRECT);
+
+	// the corners are already in design pixels: the default 2D view maps them as they are
+	GX_Begin(GX_QUADS, GX_VTXFMT0, 4);
+	for(int i = 0; i < 4; i++)
+	{
+		GX_Position3f32(corners[i * 2], corners[i * 2 + 1], 0);
+		GX_Color4u8(0xFF, 0xFF, 0xFF, alpha);
+		GX_TexCoord2f32(uvs[i * 2], uvs[i * 2 + 1]);
+	}
+	GX_End();
 
 	GX_SetTevOp (GX_TEVSTAGE0, GX_PASSCLR);
 	GX_SetVtxDesc (GX_VA_TEX0, GX_NONE);

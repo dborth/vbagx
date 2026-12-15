@@ -5,6 +5,8 @@
  ***************************************************************************/
 #pragma once
 
+#include "../../coverflow/CoverFlowConfig.h"
+
 #include <gccore.h>
 #include "OgcEmulatorVideo.h"
 #include "../VideoDriver.h"
@@ -64,6 +66,15 @@ class OgcImageRenderer : public ImageRenderer
 		void* createMesh(const MeshVertex* vertices, size_t count) override;
 		void destroyMesh(void* mesh) override;
 		void drawMeshInstance(void* mesh, float x, float y, float scaleX, float scaleY) override;
+		void drawTextureQuad(void * texture, uint16_t width, uint16_t height, const float corners[8], const float uvs[8], uint8_t alpha) override;
+		bool supportsTexturePool(TextureFormat format) const override { return format == TextureFormat::RGB565; }
+		size_t textureBytes(int width, int height, TextureFormat format) const override;
+		void setTexturePool(TexturePool * newPool) override { pool = newPool; }
+		void * createTextureInPool(TexturePool & fromPool, int width, int height) override;
+	private:
+		//!The GX format a texture of this renderer is stored in: RGB565 inside the pool, RGBA8 otherwise
+		u8 gxFormatOf(void * texture) const;
+		TexturePool * pool = nullptr;	//!< textures inside it are RGB565, everything else RGBA8
 };
 
 //!Frees the display lists destroyMesh() set aside. A list can still be waiting in the GX

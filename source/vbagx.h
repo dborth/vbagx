@@ -78,6 +78,13 @@ enum {
 };
 
 enum {
+	BROWSERVIEW_LIST = 0,		// the game list as rows (always available)
+	BROWSERVIEW_COVERFLOW,		// covers in a flow; needs the cover memory (coverflow/CoverMemory.h)
+	BROWSERVIEW_GRID,			// covers in a grid; same
+	BROWSERVIEW_LENGTH
+};
+
+enum {
 	PREVIEWIMAGE_SCREENSHOT = 0,
 	PREVIEWIMAGE_COVER,
 	PREVIEWIMAGE_ARTWORK,
@@ -193,6 +200,7 @@ struct SEmuSettings
 	bool	rumble;
 	int 	language;
 	int		previewImage;
+	int		browserView;	// BROWSERVIEW_*
 	bool	turboModeEnabled; // 0 - disabled, 1 - enabled
 	bool	autoloadGame;
 	

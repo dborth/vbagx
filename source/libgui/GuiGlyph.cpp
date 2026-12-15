@@ -6,15 +6,48 @@
 
 #include "Gui.h"
 
-GuiGlyph::GuiGlyph(GLYPH k, const char * letter) : kind(k), text(nullptr), meshFeather(-1.0f)
+static void CopyLetter(char * dst, size_t size, const char * src)
+{
+	size_t len = src ? strlen(src) : 0;
+	if(len > size - 1)
+		len = size - 1;
+	if(len)
+		memcpy(dst, src, len);
+	dst[len] = 0;
+}
+
+GuiGlyph::GuiGlyph(GLYPH k, const char * l) : kind(k), text(nullptr), meshFeather(-1.0f)
+{
+	letter[0] = 0;
+	apply(l);
+}
+
+void GuiGlyph::set(GLYPH k, const char * l)
+{
+	char wanted[sizeof(letter)];
+	CopyLetter(wanted, sizeof(wanted), l);
+	if(k == kind && strcmp(wanted, letter) == 0)
+		return;
+
+	kind = k;
+	delete text;
+	text = nullptr;
+	meshFeather = -1.0f; // the shape is drawn again for the new kind
+	apply(wanted);
+}
+
+//Sets size and letter text for the current kind
+void GuiGlyph::apply(const char * l)
 {
 	float w, h;
 	GuiGlyph::size(kind, w, h);
 	width = (int)w;
 	height = (int)h;
 
+	CopyLetter(letter, sizeof(letter), l);
+
 	const bool takesLetter = kind == GLYPH::BUTTON || kind == GLYPH::BUMPER || kind == GLYPH::STICK;
-	if(takesLetter && letter && *letter)
+	if(takesLetter && letter[0])
 	{
 		const GuiTheme& theme = GuiTheme::current();
 		const int px = (int)strlen(letter) > 1 ? theme.glyphFontSizeSmall : theme.glyphFontSize;

@@ -43,8 +43,10 @@
 #include "menupopover.h"
 #include "gamesettings.h"
 #include "modetabs.h"
+#include "listcontrols.h"
 #include "libgui/Gui.h"
 #include "widgets/GuiWidgets.h"
+#include "coverflow/CoverFlowConfig.h"
 #include "vba/gb/gb.h"
 #include "menuart.h"
 #include "controllerstatus.h"
@@ -79,11 +81,14 @@
 // Button that toggles "favorite" in the game list.
 #define FAVORITE_TOGGLE_BUTTON INPUT_BTN_PLUS
 
-// Buttons that step through the game list's modes (Browse | Favorites | Recent). A Wiimote has no
-// shoulder buttons, so - also steps forward.
-#define BROWSE_MODE_PREV_BUTTON INPUT_TRIGGER_L
-#define BROWSE_MODE_NEXT_BUTTON INPUT_TRIGGER_R
-#define BROWSE_MODE_NEXT_ALT_BUTTON INPUT_BTN_MINUS
+// EmuSettings.browserView (BROWSERVIEW_*) and the widget's GameBrowserView are cast to each other below
+static_assert((int)GameBrowserView::List == BROWSERVIEW_LIST && (int)GameBrowserView::CoverFlow == BROWSERVIEW_COVERFLOW &&
+	(int)GameBrowserView::Grid == BROWSERVIEW_GRID && BROWSERVIEW_LENGTH == 3, "GameBrowserView and BROWSERVIEW_* must line up");
+
+// The other buttons of the game list - the ones that step through its modes (Browse | Favorites | Recent) and
+// its views (rows, Cover Flow, Grid) - differ by controller, and so do the tips that show them. They are
+// all in listcontrols.h: read with ListActionPressed(), drawn from ListControls. The three icons at the top
+// right of the list's card, and the tabs, can always be clicked.
 
 #ifdef CURSOR_SUPPORT
 GuiImageData * pointer[4];
@@ -1261,17 +1266,20 @@ static void BuildListContext(char * text, size_t textSize, int * position, int *
 	if(mode == BROWSE_MODE_FAVORITES || mode == BROWSE_MODE_RECENT)
 	{
 		const int n = browser.numEntries;
+		// (one message each for 1 and for more: the plural is not always the singular and an s)
 		if(n == 0)
-			snprintf(text, textSize, "Nothing here yet");
+			snprintf(text, textSize, "%s", Tr("Nothing here yet"));
+		else if(mode == BROWSE_MODE_FAVORITES && n == 1)
+			snprintf(text, textSize, "%s", Tr("1 game, A to Z"));
 		else if(mode == BROWSE_MODE_FAVORITES)
-			snprintf(text, textSize, "%d %s, A to Z", n, n == 1 ? "game" : "games");
+			snprintf(text, textSize, "%s", TrFormat("%d games, A to Z", n).c_str());
 		else
-			snprintf(text, textSize, "Last played first");
+			snprintf(text, textSize, "%s", Tr("Last played first"));
 		return;
 	}
 	if(browser.dir[0] == 0)
 	{
-		snprintf(text, textSize, "Choose a location");
+		snprintf(text, textSize, "%s", Tr("Choose a location"));
 		return;
 	}
 
@@ -1367,23 +1375,9 @@ static int MenuGameSelection()
 	favoriteBtn.setSelectable(false);
 	buttonWindow.append(&favoriteBtn);
 
-	// L / R step through the modes from anywhere on the page (Wrapping: R on Recent goes to Browse)
-	GuiTrigger trigModePrev, trigModeNext, trigModeNextAlt;
-	trigModePrev.setButtonOnlyTrigger(-1, BROWSE_MODE_PREV_BUTTON);
-	trigModeNext.setButtonOnlyTrigger(-1, BROWSE_MODE_NEXT_BUTTON);
-	trigModeNextAlt.setButtonOnlyTrigger(-1, BROWSE_MODE_NEXT_ALT_BUTTON);
-	GuiButton modePrevBtn, modeNextBtn;
-	modePrevBtn.setSoundOver(nullptr);
-	modePrevBtn.setSoundClick(nullptr);
-	modePrevBtn.setTrigger(&trigModePrev);
-	modePrevBtn.setSelectable(false);
-	modeNextBtn.setSoundOver(nullptr);
-	modeNextBtn.setSoundClick(nullptr);
-	modeNextBtn.setTrigger(&trigModeNext);
-	modeNextBtn.setTrigger(&trigModeNextAlt);
-	modeNextBtn.setSelectable(false);
-	buttonWindow.append(&modePrevBtn);
-	buttonWindow.append(&modeNextBtn);
+	// The mode and view buttons are read in the loop below (ListActionPressed()): they depend on the controller,
+	// and a sideways Wiimote's 1 and 2 are its B and A. The controller whose buttons the tips show:
+	ListControls listControls;
 
 	#ifdef __WIIU__
 	GuiButton hiddenHomeBtn;
@@ -1398,6 +1392,7 @@ static int MenuGameSelection()
 
 	GuiGameBrowser gameBrowser(MENU_GAMELIST_W, MENU_GAMELIST_H, MENU_GAMELIST_STRIP_H, MENU_GAMELIST_BAR_H);
 	gameBrowser.setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y);
+	gameBrowser.setCoverCardWidth(MENU_GAMELIST_COVER_W);
 	ResetBrowser();
 
 	// The game's cover, beside the list, on the page itself: centred in the space beside the list and as large
@@ -1426,9 +1421,13 @@ static int MenuGameSelection()
 	GuiLabel& labelFavorite = ui.label("Favorite").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
 	GuiLayout& hintFavorite = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
 	hintFavorite.add(glyphFavorite).add(labelFavorite);
+	GuiGlyph& glyphView = ui.glyph(GLYPH::BUTTON, "Y");
+	GuiLabel& labelView = ui.label("Change View").fontSize(15).textColor(listTheme.textMuted).nudgeY(1);
+	GuiLayout& hintView = ui.row().gap(7).align(LAYOUT_ALIGN::CENTRE);
+	hintView.add(glyphView).add(labelView);
 	GuiLayout& hintRow = ui.row().size(MENU_GAMELIST_W, MENU_GAMELIST_BAR_H).gap(22).align(LAYOUT_ALIGN::CENTRE)
 		.justifyContent(LAYOUT_JUSTIFY::CENTRE);
-	hintRow.add(hintOpen).add(hintFavorite);
+	hintRow.add(hintOpen).add(hintFavorite).add(hintView);
 	hintRow.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	hintRow.setPosition(MENU_GAMELIST_X, MENU_GAMELIST_Y + MENU_GAMELIST_H - MENU_GAMELIST_BAR_H);
 
@@ -1481,7 +1480,8 @@ static int MenuGameSelection()
 	bool uiSignatureValid = false;
 	auto uiSignature = [&]() -> unsigned
 	{
-		unsigned h = (unsigned)CurrentBrowseMode() * 31u + (unsigned)browser.selIndex * 131u + (unsigned)browser.numEntries * 7919u + (inSz ? 1u : 0u);
+		unsigned h = (unsigned)CurrentBrowseMode() * 31u + (unsigned)browser.selIndex * 131u + (unsigned)browser.numEntries * 7919u + (inSz ? 1u : 0u)
+			+ (unsigned)listControls.kind() * 104729u; // the tips are the controller's
 		for(const char * c = browser.dir; *c; c++)
 			h = h * 33u + (unsigned char)*c;
 		if(browser.numEntries > 0 && browser.selIndex >= 0 && browser.selIndex < browser.numEntries)
@@ -1517,8 +1517,19 @@ static int MenuGameSelection()
 		if(haveEntry && isGame)
 			canFavorite = (mode != BROWSE_MODE_FILES) || (!inSz && browser.dir[0] != 0 && IsGameFileName(browserList[browser.selIndex].filename));
 		labelFavorite.setText(mode == BROWSE_MODE_FAVORITES ? "Remove" : (isFavorite ? "Unfavorite" : "Favorite"));
-		hintFavorite.setVisible(canFavorite);
-		hintOpen.setVisible(haveEntry); // an empty list has nothing to open
+
+		// What the controller in use calls each button; a controller without that button, or with no buttons
+		// at all (a mouse), has no tip for it
+		const ListGlyph gOpen = listControls.glyph(ListAction::OPEN);
+		const ListGlyph gFavorite = listControls.glyph(ListAction::FAVORITE);
+		const ListGlyph gView = listControls.glyph(ListAction::VIEW);
+		if(gOpen.exists()) glyphOpen.set(gOpen.glyphKind(), gOpen.letter);
+		if(gFavorite.exists()) glyphFavorite.set(gFavorite.glyphKind(), gFavorite.letter);
+		if(gView.exists()) glyphView.set(gView.glyphKind(), gView.letter);
+		hintFavorite.setVisible(canFavorite && gFavorite.exists());
+		hintOpen.setVisible(haveEntry && gOpen.exists()); // an empty list has nothing to open
+		hintView.setVisible(gView.exists());
+		tabs.setGlyphs(listControls.glyph(ListAction::MODE_PREV), listControls.glyph(ListAction::MODE_NEXT));
 
 		uiSignatureLast = uiSignature();
 		uiSignatureValid = true;
@@ -1531,12 +1542,38 @@ static int MenuGameSelection()
 	gameBrowser.resetState();
 	gameBrowser.fileList[0]->setState(STATE::SELECTED);
 	gameBrowser.triggerUpdate();
+	listControls.update();
 	refreshListUi();
+
+	// Shows the list as rows or covers. The cover views take the whole width, so the detail card
+	// (the cover beside the list) goes while they are up and the hints and empty messages widen.
+	// If the covers cannot be shown (not enough memory) the rows stay.
+	auto applyBrowserView = [&](int wanted)
+	{
+		GameBrowserView v = GameBrowserView::List;
+		if(wanted == BROWSERVIEW_COVERFLOW) v = GameBrowserView::CoverFlow;
+		else if(wanted == BROWSERVIEW_GRID) v = GameBrowserView::Grid;
+
+		if(!gameBrowser.setView(v))
+			gameBrowser.setView(GameBrowserView::List);
+
+		const bool covers = gameBrowser.getView() != GameBrowserView::List;
+		preview.setVisible(!covers);
+		if(covers)
+			previewShadow.setVisible(false); // back in the rows, the preview callback shows it again
+		const int cardW = covers ? MENU_GAMELIST_COVER_W : MENU_GAMELIST_W;
+		hintRow.size(cardW, MENU_GAMELIST_BAR_H);
+		emptyFavorites.size(cardW, 0);
+		emptyRecent.size(cardW, 0);
+		uiSignatureValid = false; // the strip is the covers' own: set it again
+	};
+	applyBrowserView(EmuSettings.browserView);
 
 	while(selection == MENU_NONE)
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
+		listControls.update(); // which controller the tips are for
 		if(!uiSignatureValid || uiSignature() != uiSignatureLast)
 			refreshListUi();
 
@@ -1657,14 +1694,17 @@ static int MenuGameSelection()
 			}
 		}
 
-		const int clickedTab = tabs.takeClickedTab(); // a pointer or touch on a tab
-		if(modePrevBtn.getState() == STATE::CLICKED || modeNextBtn.getState() == STATE::CLICKED || clickedTab >= 0)
-		{
-			const int step = (modePrevBtn.getState() == STATE::CLICKED) ? BROWSE_MODE_COUNT - 1 : 1;
-			modePrevBtn.resetState();
-			modeNextBtn.resetState();
+		// The mode buttons step through the modes from anywhere on the page (wrapping: next on Recent goes to Browse)
+		int modeStep = 0;
+		if(ListActionPressed(ListAction::MODE_PREV))
+			modeStep = BROWSE_MODE_COUNT - 1;
+		else if(ListActionPressed(ListAction::MODE_NEXT))
+			modeStep = 1;
 
-			browseModeToSwitchTo = (clickedTab >= 0) ? clickedTab : (CurrentBrowseMode() + step) % BROWSE_MODE_COUNT;
+		const int clickedTab = tabs.takeClickedTab(); // a pointer or touch on a tab
+		if(modeStep != 0 || clickedTab >= 0)
+		{
+			browseModeToSwitchTo = (clickedTab >= 0) ? clickedTab : (CurrentBrowseMode() + modeStep) % BROWSE_MODE_COUNT;
 			gameBrowser.setState(STATE::DISABLED);
 
 			if(RunOnWorkerThread(BrowseModeTask))
@@ -1685,6 +1725,19 @@ static int MenuGameSelection()
 			}
 			else
 				gameBrowser.setState(STATE::DEFAULT);
+		}
+
+		GameBrowserView asked;
+		if(gameBrowser.takeViewRequest(asked)) // an icon at the top of the card was clicked
+		{
+			EmuSettings.browserView = (int)asked; // the enums line up
+			applyBrowserView(EmuSettings.browserView);
+		}
+
+		if(ListActionPressed(ListAction::VIEW)) // rows -> Cover Flow -> Grid -> rows
+		{
+			EmuSettings.browserView = ((int)gameBrowser.getView() + 1) % BROWSERVIEW_LENGTH;
+			applyBrowserView(EmuSettings.browserView);
 		}
 
 		if(favoriteBtn.getState() == STATE::CLICKED)
@@ -4444,6 +4497,7 @@ static int MenuSettingsMenu()
 	sprintf(options.name[i++], "Rumble");
 	sprintf(options.name[i++], "Language");
 	sprintf(options.name[i++], "Preview Image");
+	sprintf(options.name[i++], "Game List View");
 	options.length = i;
 
 	for(i=0; i < options.length; i++)
@@ -4523,6 +4577,11 @@ static int MenuSettingsMenu()
 				if(EmuSettings.previewImage >= PREVIEWIMAGE_LENGTH)
 					EmuSettings.previewImage = PREVIEWIMAGE_SCREENSHOT;
 				break;
+			case 7:
+				EmuSettings.browserView++;
+				if(EmuSettings.browserView >= BROWSERVIEW_LENGTH)
+					EmuSettings.browserView = BROWSERVIEW_LIST;
+				break;
 		}
 
 		if(ret >= 0 || firstRun)
@@ -4599,6 +4658,12 @@ static int MenuSettingsMenu()
 				case 2:	
 					sprintf(options.value[6], "Artwork");
 					break; 
+			}
+			switch(EmuSettings.browserView)
+			{
+				case BROWSERVIEW_COVERFLOW: sprintf(options.value[7], "Cover Flow"); break;
+				case BROWSERVIEW_GRID: sprintf(options.value[7], "Grid"); break;
+				default: sprintf(options.value[7], "List"); break;
 			}
 			optionBrowser.triggerUpdate();
 		}
