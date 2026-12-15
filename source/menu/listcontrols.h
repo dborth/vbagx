@@ -14,11 +14,11 @@
  *   Next mode     R                          -                   -                   -
  *   Next view     Y                          2                   2                   (the icons)
  *
- * "Pads with shoulders" are the GameCube controller, Classic and Pro controllers, the GamePad, and
- * USB pads (DualShock 4, Xbox 360 and the others). The mode and view buttons work on any controller
+ * "Pads with shoulders" are the GameCube controller, Classic and Pro controllers, and the GamePad.
+ * The mode and view buttons work on any controller
  * at any time (- also steps to the next mode on a pad, and Wiimote 1 and 2 on one held upright);
  * only the tips depend on the controller: ListControls follows the last one that pressed a button.
- * A pointer, touch or mouse needs no button: the tabs and the view icons can be clicked.
+ * A pointer or touch needs no button: the tabs and the view icons can be clicked.
  *
  *   ListControls controls;
  *   ...
@@ -50,14 +50,12 @@ enum class ListAction
 //!A controller, as far as the game list's buttons and tips go
 enum class ListPad
 {
-	NONE,				//!< Nothing with buttons to point at: a mouse, a pen, or nothing connected
-	FULL,				//!< Classic, Pro, GamePad and USB pads with A B X Y L R
+	NONE,				//!< Nothing with buttons to point at: nothing connected
+	FULL,				//!< Classic, Pro and GamePad, with A B X Y L R
 	GAMECUBE,
 	WIIMOTE,			//!< Held upright, nothing plugged in
 	WIIMOTE_SIDEWAYS,
-	NUNCHUK,			//!< A Wiimote with a Nunchuk (always upright)
-	DS4,
-	XBOX360
+	NUNCHUK				//!< A Wiimote with a Nunchuk (always upright)
 };
 
 //!One tip's icon. kind is NONE when the controller has no button for the action.
@@ -159,30 +157,6 @@ inline ListGlyph ListGlyphFor(ListPad pad, ListAction action)
 				default: break;
 			}
 			break;
-		case ListPad::DS4:
-			// The unified A is the circle, B the cross, X the triangle and Y the square
-			switch(action)
-			{
-				case ListAction::OPEN:      return { (int)GLYPH::SYMBOL_CIRCLE, "" };
-				case ListAction::FAVORITE:  return { P, "" };	// Options
-				case ListAction::MODE_PREV: return { K, "L1" };
-				case ListAction::MODE_NEXT: return { K, "R1" };
-				case ListAction::VIEW:      return { (int)GLYPH::SYMBOL_SQUARE, "" };
-				default: break;
-			}
-			break;
-		case ListPad::XBOX360:
-			// The unified A is the pad's B, and the unified Y its X
-			switch(action)
-			{
-				case ListAction::OPEN:      return { B, "B" };
-				case ListAction::FAVORITE:  return { P, "" };	// Start
-				case ListAction::MODE_PREV: return { K, "LB" };
-				case ListAction::MODE_NEXT: return { K, "RB" };
-				case ListAction::VIEW:      return { B, "X" };
-				default: break;
-			}
-			break;
 		case ListPad::NONE:
 		default:
 			break;
@@ -207,10 +181,8 @@ inline ListPad ListPadFor(const InputPadData& pad, int hardware, bool sideways)
 		case INPUT_HW_WUPC:
 		case INPUT_HW_DRC:
 			return ListPad::FULL;
-		// (snes9xgx also has cases for its USB controllers - INPUT_HW_DS4 -> ListPad::DS4, INPUT_HW_XBOX360 ->
-		// ListPad::XBOX360, INPUT_HW_GENERIC_USB -> FULL - to add here when this app gets them)
 		default:
-			return ListPad::NONE;	// nothing
+			return ListPad::NONE;
 	}
 }
 
