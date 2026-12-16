@@ -12,6 +12,7 @@
 #include "vbasupport.h"
 #include "savemode.h"
 #include "preferences.h"
+#include "bundle.h"
 #include "filebrowser.h"
 #include "fileop.h"
 #include "menu/menu.h"
@@ -123,6 +124,16 @@ int main(int, char *[])
 	InitJitWiiU();
 	EnforceJitSetting(); // codegen availability is now known; clear the (default-on) setting if it's unavailable
 	#endif
+
+#ifdef __WIIU__
+	// A game bundled in this .wuhb (bundle.h): start straight into it. The Wii U has no launch
+	// arguments, so the game travels inside the app. The menu then has Exit where it has Main Menu.
+	if(LoadBundledGame())
+	{
+		EmuSettings.autoloadGame = true;
+		autoboot = true;
+	}
+#endif
 
 	while (!platform->shouldExit()) // main loop
 	{

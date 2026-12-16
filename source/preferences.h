@@ -13,6 +13,9 @@
 bool SavePrefs();
 bool SavePrefsAndWait();
 bool LoadPrefs();
+#ifdef __WIIU__
+bool LoadBundlePrefs(const char * path); // a bundled game's settings.xml, over the ones loaded (bundle.h)
+#endif
 void CreateMissingDirectories();
 void FixInvalidSettings();
 void DefaultSettings();
