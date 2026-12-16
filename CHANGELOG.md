@@ -2,7 +2,7 @@
 
 All notable changes to Visual Boy Advance GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
-## Unreleased
+## 3.0.7 - December 15, 2026
 * **Three game list layouts: List, Cover Flow and Grid.** Cover Flow (in 3D) and Grid show the game's image as covers, with folders as tiles. Pick one under **Settings -> Menu -> Game List View**, with the icons at the top right of the list, or with the view button (Y, or 2 on a Wiimote).
 * **Buttons per controller.** Each controller has its own buttons for the modes, the layout and favorites, and a Wiimote held sideways never uses its 1 and 2 (they are its B and A) for them. A pointer or touch needs none: the tabs and layout icons can be clicked
 * **Favorites.** Press + (Start on GameCube) on a game to mark it with a star (thanks TeleTubby666!)
@@ -11,6 +11,11 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 * **A game in its own Wii U app.** Pack a ROM and Visual Boy Advance GX into one `.wuhb` (the new Autoboot Kit has the tools and instructions) and it starts straight into the game, with an **Exit** button instead of **Main Menu** and no game list. The game's name, and optional settings, come from `autoboot.ini` and `settings.xml` beside the ROM. Saves go to the SD card as for any game
 * Fixed ZIP file loading failures (from archives created from some tools), and ZIP load errors are now reported consistently
 * Exiting no longer hangs if a background thread is stuck
+* Fixed a ROM with the same name as the `.7z` it is in showing as a blank row
+* Fixed a timing problem that could upset the file list on the Saves screen
+* Fixed uneven letter spacing in menu text
+* Translated text on the Saves screen now shrinks to fit
+* Updated translations
 
 ## 3.0.6 - November 18, 2026
 * Fixed GB, GBC and GBA games running slow on PAL (576i) 50Hz output

@@ -15,6 +15,7 @@ Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your conso
   - [Wii](#wii)
   - [GameCube](#gamecube)
   - [Wii U](#wii-u)
+- [Autoboot (Wii)](#autoboot-wii)
 - [A Game in Its Own App (Wii U)](#a-game-in-its-own-app-wii-u)
 - [Initial Setup](#initial-setup)
 - [Configuration](#configuration)
@@ -90,6 +91,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
 - **Game list** with three modes, **Browse | Favorites | Recent**, and three layouts, **List**, **Cover Flow** and **Grid**. Press **+** (**Start** on GameCube) on a game to mark it with a star: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The button tips on the page follow whichever controller you are using. See [Game List](#game-list)
 - Cover art / screenshot / artwork preview support
+- **Autoboot** straight into a game: with launch arguments on the [Wii](#autoboot-wii), or as [its own app](#a-game-in-its-own-app-wii-u) on the Wii U
 - Open source
 
 ---
@@ -225,9 +227,67 @@ Consult the injector's own documentation/thread for anything version-specific �
 
 ---
 
+## Autoboot (Wii)
+
+Visual Boy Advance GX can start straight into a game, with no game list. The game is passed to the app as two launch arguments, from the Homebrew Channel or from WiiFlow:
+
+| Argument | What to give | Example |
+|---|---|---|
+| 1 | The folder the ROM is in, starting with `sd:/` or `usb:/`, with no file name | `sd:/vbagx/roms` |
+| 2 | The ROM's full file name, with its extension | `Super Game.gba` |
+
+Both are needed. The ROM can be uncompressed, a `.zip`, or a `.7z` (the first file in it is loaded). Give the whole file name: a partial one matches the first file that contains it.
+
+### From the Homebrew Channel
+
+Each channel in the Homebrew Channel is a folder in `apps/` holding a `boot.dol`, so give the game its own folder, with a copy of Visual Boy Advance GX's `boot.dol`, a `meta.xml` and, if you like, its own `icon.png`:
+
+```text
+SD:/apps/supergame/
+├── boot.dol          ← copied from apps/vbagx/
+├── meta.xml          ← with the <arguments> below
+└── icon.png
+```
+
+```xml
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<app version="1">
+  <name>Super Game</name>
+  <short_description>Visual Boy Advance GX</short_description>
+  <long_description>Super Game, started in Visual Boy Advance GX</long_description>
+  <arguments>
+    <arg>sd:/vbagx/roms</arg>
+    <arg>Super Game.gba</arg>
+  </arguments>
+  <ahb_access />
+</app>
+```
+
+Each `<arg>` is one argument, so names with spaces need no quoting. A `&` in a name must be written `&amp;`. When you update Visual Boy Advance GX, copy the new `boot.dol` into these folders too.
+
+### From WiiFlow
+
+In the WiiFlow plugin `.ini` for Visual Boy Advance GX, set these two lines and leave the rest as they are:
+
+```text
+dolFile=apps/vbagx/boot.dol
+arguments={device}:/{path}|{name}
+```
+
+The `|` separates the two arguments. A third `|{loader}` argument, found in some plugin files, is ignored. Games on a USB drive need a FAT32 partition. WiiFlow keeps its game list in a cache, so use **Reload Cache** after adding games.
+
+### While autobooted
+
+- The in-game menu has **Exit** in place of **Main Menu**. It returns to the loader that started the game, or to the Wii Menu if there is none; the **Exit Action** setting is not used.
+- **Load Device** and **Save Device** are set to the drive named in the first argument, and saved in your settings. Saves for a game on `usb:/` therefore go to USB.
+- Your usual `settings.xml`, [Save Mode](#save-mode) and button mappings apply.
+- If the game cannot be loaded, Visual Boy Advance GX opens as usual.
+
+---
+
 ## A Game in Its Own App (Wii U)
 
-On the native Wii U build, a game can be packed together with Visual Boy Advance GX into its own `.wuhb`, with its own icon on the Wii U Menu. Starting it goes straight into the game, with no game list, and the in-game menu has **Exit** in place of **Main Menu**. (The Wii has a similar feature through the Homebrew Channel and WiiFlow, which pass the game as launch arguments. The Wii U has no launch arguments, so the game travels inside the app.)
+On the native Wii U build, a game can be packed together with Visual Boy Advance GX into its own `.wuhb`, with its own icon on the Wii U Menu. Starting it goes straight into the game, with no game list, and the in-game menu has **Exit** in place of **Main Menu**. (On the Wii, see [Autoboot](#autoboot-wii): the Homebrew Channel and WiiFlow pass the game as launch arguments. The Wii U has no launch arguments, so the game travels inside the app.)
 
 The **Autoboot Kit** (`VisualBoyAdvanceGX-WiiU-Autoboot-Kit.zip`, on the same download page as the app) has everything needed: `vbagx-wiiu.rpx`, the `wuhbtool` that packs a `.wuhb`, build scripts for Windows and Linux/macOS, and step-by-step instructions in its `README.md`. In short: put the ROM in the kit's `content/` folder, run the build script, and copy the `.wuhb` to `wiiu/apps/`.
 
@@ -278,12 +338,14 @@ In addition to the controls you configure, these always apply:
 
 | Setting | Options |
 |---|---|
-| **Video Mode** | Several output modes are available; pick whichever matches your display |
-| **Aspect Ratio / Zoom** | Separate horizontal and vertical zoom, with separate settings for GB and GBA |
-| **Fixed Pixel Ratio** | 1x, 2x, or 3x — overrides zoom and aspect ratio settings for a crisp integer-scaled image |
-| **Filtering** | Unfiltered, Sharp, or Soft |
-| **Upscaling** | GameCube/Wii: hq2x, Scale2x, 2xBR, DDT · Wii U: ScaleFX (GX2 shader-based) |
+| **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
+| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii and Wii U) |
+| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U upscaling filter |
+| **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
+| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
+| **GBA / GB Screen Zoom** | Horizontal and vertical zoom, kept separately for GBA and GB/GBC |
+| **GBA / GB Fixed Pixel Ratio** | Disabled, 1x, 2x, or 3x — overrides zoom and aspect ratio for a crisp integer-scaled image |
 | **Screen Position** | Nudge the output if it isn't centered on your display |
 
 ### Emulation
@@ -305,10 +367,14 @@ In addition to the controls you configure, these always apply:
 
 | Option | Options |
 |---|---|
-| **Load Method** | SD, USB, DVD, Network, Auto |
+| **Load Device** | SD, USB, DVD, Network, Auto |
+| **Save Device** | SD, USB, Network, Auto |
 | **Load Folder** | Opens an on-screen keyboard to set a custom ROM folder |
-| **Save Method** | SD, USB, Network, Auto |
 | **Save Folder** | Opens an on-screen keyboard to set a custom save folder |
+| **Cheats Folder** | Opens an on-screen keyboard to set a custom cheats folder |
+| **Screenshots Folder** | Opens an on-screen keyboard to set a custom screenshots folder |
+| **Covers Folder** | Opens an on-screen keyboard to set a custom covers folder |
+| **Artwork Folder** | Opens an on-screen keyboard to set a custom artwork folder |
 
 Which saves are written and loaded for you automatically is set by the **Save Mode**, on the Saves screen — see [Saves](#saves).
 
@@ -316,7 +382,8 @@ Which saves are written and loaded for you automatically is set by the **Save Mo
 
 | Option | Options |
 |---|---|
-| **Exit Action** | Configurable — controls what pressing Home at the main menu does |
+| **Exit Action** *(GameCube/Wii only)* | Where **Exit** takes you. Wii: Auto, Return to Loader, Return to Wii Menu, Power off Wii. GameCube: Return to Loader, Reboot |
+| **Wiimote Orientation** | Vertical, Horizontal — only for a Wiimote with nothing plugged into it |
 | **Music Volume** / **Sound Effects Volume** | |
 | **Language** | See [Language & Custom Fonts](#language--custom-fonts) |
 | **Preview Image** | See [Artwork](#artwork) |
