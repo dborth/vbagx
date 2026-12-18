@@ -56,9 +56,9 @@
 #ifndef JIT_H
 #define JIT_H
 
-#ifdef __WIIU__
+#if defined(__WIIU__)
 #include <coreinit/cache.h>
-#else
+#elif defined(HW_RVL) || defined(HW_DOL)
 #include <ogc/cache.h>
 #endif
 
@@ -73,10 +73,15 @@
 #define JIT_CODE_BEGIN_WRITE()     WutCodegenBeginWrite()
 #define JIT_CODE_MARK_DIRTY(p, n)  WutCodegenMarkDirty((p), (n))
 #define JIT_CODE_END_WRITE()       WutCodegenEndWrite()
-#else
+#elif defined(HW_RVL) || defined(HW_DOL)
 #define JIT_CODE_BEGIN_WRITE()     ((void)0)
 #define JIT_CODE_MARK_DIRTY(p, n)  do { DCStoreRange((void*)(p), (n)); \
                                         ICInvalidateRange((void*)(p), (n)); } while (0)
+#define JIT_CODE_END_WRITE()       ((void)0)
+#else
+// no JIT on this target (VBA_JIT is 0)
+#define JIT_CODE_BEGIN_WRITE()     ((void)0)
+#define JIT_CODE_MARK_DIRTY(p, n)  ((void)0)
 #define JIT_CODE_END_WRITE()       ((void)0)
 #endif
 

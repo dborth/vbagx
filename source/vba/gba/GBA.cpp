@@ -2582,7 +2582,11 @@ void CPUInterrupt()
   biosProtected[3] = 0xe5;
 }
 
+#if defined(__powerpc__)
 #define WII_PREFETCH(addr) __asm__ volatile ("dcbt 0, %0" : : "b" (addr))
+#else
+#define WII_PREFETCH(addr) __builtin_prefetch((addr), 0, 0)
+#endif
 
 // -------------------------------------------------------------------------
 // Extracting rendering to clear GPR pressure from CPULoop

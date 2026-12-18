@@ -1096,9 +1096,7 @@ void systemUpdateSolarSensor()
 }
 
 static inline float absf(float f) {
-	volatile float tmp = f;
-	asm("fabs %0, %0 " : "=f" (tmp) : "f" (tmp));
-	return tmp;
+	return __builtin_fabsf(f);
 }
 
 void systemUpdateMotionSensor()

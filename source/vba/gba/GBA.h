@@ -2,6 +2,7 @@
 #define GBA_H
 
 #include "../System.h"
+#include "../common/Port.h"
 
 #define SAVE_GAME_VERSION_1 1
 #define SAVE_GAME_VERSION_2 2
@@ -28,16 +29,30 @@ typedef struct __attribute__((aligned(32))) {
 extern GBAReadPageTable gbaReadTable;
 extern u8* gbaWritePagePtrs[256];
 
+// B0 is the least significant byte and W0 the least significant half of I,
+// so the member order follows the target's byte order.
 typedef union {
   struct {
+#ifdef VBA_BIG_ENDIAN
     u8 B3;
     u8 B2;
     u8 B1;
     u8 B0;
+#else
+    u8 B0;
+    u8 B1;
+    u8 B2;
+    u8 B3;
+#endif
   } B;
   struct {
+#ifdef VBA_BIG_ENDIAN
     u16 W1;
     u16 W0;
+#else
+    u16 W0;
+    u16 W1;
+#endif
   } W;
   u32 I;
 } reg_pair;
