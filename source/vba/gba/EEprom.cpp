@@ -17,14 +17,14 @@ bool eepromInUse = false;
 int eepromSize = 512;
 
 variable_desc eepromSaveData[] = {
-  { &eepromMode, sizeof(int) },
-  { &eepromByte, sizeof(int) },
-  { &eepromBits , sizeof(int) },
-  { &eepromAddress , sizeof(int) },
-  { &eepromInUse, sizeof(bool) },
-  { &eepromData[0], 512 },
-  { &eepromBuffer[0], 16 },
-  { NULL, 0 }
+  UTIL_VAR(eepromMode, int),
+  UTIL_VAR(eepromByte, int),
+  UTIL_VAR(eepromBits, int),
+  UTIL_VAR(eepromAddress, int),
+  UTIL_VAR(eepromInUse, bool),
+  UTIL_BYTES(&eepromData[0], 512),
+  UTIL_BYTES(&eepromBuffer[0], 16),
+  UTIL_END
 };
 
 void eepromInit()

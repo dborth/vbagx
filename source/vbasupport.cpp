@@ -44,6 +44,9 @@
 #endif
 
 #include "vba/Util.h"
+extern "C" {
+#include "vba/common/memgzio.h"
+}
 #include "vba/common/Port.h"
 #include "vba/common/Patch.h"
 #include "vba/gba/Flash.h"
@@ -696,7 +699,7 @@ static int SerializeBatteryOrState(int action, unsigned char * buffer)
 	else
 	{
 		if(emulator.emuWriteMemState((char *)buffer, SAVEBUFFERSIZE))
-			datasize = *((int *)(buffer+4)) + 8;
+			datasize = memgzDataSize((char *)buffer) + 8;
 	}
 	return datasize;
 }

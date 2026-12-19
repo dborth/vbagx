@@ -93,6 +93,28 @@ local int    destroy      OF((mem_stream *s));
 local void   putLong      OF((MEMFILE *file, uLong x));
 local uLong  getLong      OF((mem_stream *s));
 
+/* The size stored in the header of a state is always big-endian, whatever the
+ * byte order of the host, so states can be moved between platforms */
+local int memGetSize(const char *p)
+{
+  const unsigned char *u = (const unsigned char *)p;
+  return (int)(((unsigned int)u[0] << 24) | ((unsigned int)u[1] << 16) |
+               ((unsigned int)u[2] << 8) | (unsigned int)u[3]);
+}
+
+local void memPutSize(char *p, int v)
+{
+  p[0] = (char)((unsigned int)v >> 24);
+  p[1] = (char)((unsigned int)v >> 16);
+  p[2] = (char)((unsigned int)v >> 8);
+  p[3] = (char)v;
+}
+
+int ZEXPORT memgzDataSize(const char *memory)
+{
+  return memGetSize(memory + 4);
+}
+
 local MEMFILE *memOpen(char *memory, int available, char mode)
 {
   MEMFILE *f;
@@ -116,14 +138,14 @@ local MEMFILE *memOpen(char *memory, int available, char mode)
     memory[1] = 'B';
     memory[2] = 'A';
     memory[3] = ' ';
-    *((int *)(memory+4)) = 0;
+    memPutSize(memory+4, 0);
   } else {
     if(memory[0] != 'V' || memory[1] != 'B' || memory[2] != 'A' ||
        memory[3] != ' ') {
       free(f);
       return NULL;
     }
-    f->available = *((int *)(memory+4));
+    f->available = memGetSize(memory+4);
     f->next = memory+8;
   }
 
@@ -200,7 +222,7 @@ local int memError(MEMFILE *f)
 local int memClose(MEMFILE *f)
 {
   if(f->mode == 'w') {
-    *((int *)(f->memory+4)) = memTell(f);
+    memPutSize(f->memory+4, memTell(f));
   }
   free(f);
   return 0;

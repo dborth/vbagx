@@ -797,30 +797,30 @@ void gbSgbDoBitTransfer(u8 value)
 }
 
 variable_desc gbSgbSaveStruct[] = {
-  { &gbSgbMask, sizeof(int) },
-  { &gbSgbPacketState, sizeof(int) },
-  { &gbSgbBit, sizeof(int) },
-  { &gbSgbPacketNBits, sizeof(int) },
-  { &gbSgbPacketByte, sizeof(int) },
-  { &gbSgbPacketNumber, sizeof(int) },
-  { &gbSgbMultiplayer, sizeof(int) },
-  { &gbSgbNextController, sizeof(u8) },
-  { &gbSgbReadingController, sizeof(u8) },
-  { NULL, 0 }
+  UTIL_VAR(gbSgbMask, int),
+  UTIL_VAR(gbSgbPacketState, int),
+  UTIL_VAR(gbSgbBit, int),
+  UTIL_VAR(gbSgbPacketNBits, int),
+  UTIL_VAR(gbSgbPacketByte, int),
+  UTIL_VAR(gbSgbPacketNumber, int),
+  UTIL_VAR(gbSgbMultiplayer, int),
+  UTIL_VAR(gbSgbNextController, u8),
+  UTIL_VAR(gbSgbReadingController, u8),
+  UTIL_END
 };
 
 variable_desc gbSgbSaveStructV3[] = {
-  { &gbSgbMask, sizeof(int) },
-  { &gbSgbPacketState, sizeof(int) },
-  { &gbSgbBit, sizeof(int) },
-  { &gbSgbPacketNBits, sizeof(int) },
-  { &gbSgbPacketByte, sizeof(int) },
-  { &gbSgbPacketNumber, sizeof(int) },
-  { &gbSgbMultiplayer, sizeof(int) },
-  { &gbSgbNextController, sizeof(u8) },
-  { &gbSgbReadingController, sizeof(u8) },
-  { &gbSgbFourPlayers, sizeof(int) },
-  { NULL, 0 }
+  UTIL_VAR(gbSgbMask, int),
+  UTIL_VAR(gbSgbPacketState, int),
+  UTIL_VAR(gbSgbBit, int),
+  UTIL_VAR(gbSgbPacketNBits, int),
+  UTIL_VAR(gbSgbPacketByte, int),
+  UTIL_VAR(gbSgbPacketNumber, int),
+  UTIL_VAR(gbSgbMultiplayer, int),
+  UTIL_VAR(gbSgbNextController, u8),
+  UTIL_VAR(gbSgbReadingController, u8),
+  UTIL_VAR(gbSgbFourPlayers, int),
+  UTIL_END
 };
 
 void gbSgbSaveGame(gzFile gzFile)
@@ -832,7 +832,7 @@ void gbSgbSaveGame(gzFile gzFile)
 
   utilGzWrite(gzFile, gbSgbPacket, 16*7);
 
-  utilGzWrite(gzFile, gbSgbSCPPalette, 4 * 512 * sizeof(u16));
+  utilGzWriteBE(gzFile, gbSgbSCPPalette, 4 * 512 * sizeof(u16), 2);
   utilGzWrite(gzFile, gbSgbATF, 20 * 18);
   utilGzWrite(gzFile, gbSgbATFList, 45 * 20 * 18);
 }
@@ -853,7 +853,7 @@ void gbSgbReadGame(gzFile gzFile, int version)
 
   utilGzRead(gzFile, gbSgbPacket, 16*7);
 
-  utilGzRead(gzFile, gbSgbSCPPalette, 4 * 512 * sizeof(u16));
+  utilGzReadBE(gzFile, gbSgbSCPPalette, 4 * 512 * sizeof(u16), 2);
   utilGzRead(gzFile, gbSgbATF, 20 * 18);
   utilGzRead(gzFile, gbSgbATFList, 45 * 20 * 18);
 }

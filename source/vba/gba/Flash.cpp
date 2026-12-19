@@ -28,27 +28,27 @@ int flashManufacturerID = 0x32;
 int flashBank = 0;
 
 static variable_desc flashSaveData[] = {
-  { &flashState, sizeof(int) },
-  { &flashReadState, sizeof(int) },
-  { NULL, 0x10000 }, // flashSaveMemory, set by flashAllocate()
-  { NULL, 0 }
+  UTIL_VAR(flashState, int),
+  UTIL_VAR(flashReadState, int),
+  UTIL_BYTES(NULL, 0x10000), // flashSaveMemory, set by flashAllocate()
+  UTIL_END
 };
 
 static variable_desc flashSaveData2[] = {
-  { &flashState, sizeof(int) },
-  { &flashReadState, sizeof(int) },
-  { &flashSize, sizeof(int) },
-  { NULL, 0x20000 }, // flashSaveMemory, set by flashAllocate()
-  { NULL, 0 }
+  UTIL_VAR(flashState, int),
+  UTIL_VAR(flashReadState, int),
+  UTIL_VAR(flashSize, int),
+  UTIL_BYTES(NULL, 0x20000), // flashSaveMemory, set by flashAllocate()
+  UTIL_END
 };
 
 static variable_desc flashSaveData3[] = {
-  { &flashState, sizeof(int) },
-  { &flashReadState, sizeof(int) },
-  { &flashSize, sizeof(int) },
-  { &flashBank, sizeof(int) },
-  { NULL, 0x20000 }, // flashSaveMemory, set by flashAllocate()
-  { NULL, 0 }
+  UTIL_VAR(flashState, int),
+  UTIL_VAR(flashReadState, int),
+  UTIL_VAR(flashSize, int),
+  UTIL_VAR(flashBank, int),
+  UTIL_BYTES(NULL, 0x20000), // flashSaveMemory, set by flashAllocate()
+  UTIL_END
 };
 
 void flashAllocate()

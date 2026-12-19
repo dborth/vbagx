@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include "../System.h"
 #include "GBA.h"
 #include "Globals.h"
@@ -271,12 +272,33 @@ void rtcReset()
   rtcClockData.reserved[11] = 0;
 }
 
+// The state holds the clock data field by field in the layout of RTCCLOCKDATA
+// (including the padding after reserved2), with the multi-byte fields stored
+// big-endian
+static_assert(sizeof(RTCSTATE) == 4, "RTCSTATE must be stored as 4 bytes");
+static_assert(sizeof(RTCCLOCKDATA) == 48, "RTCCLOCKDATA layout changed");
+static_assert(offsetof(RTCCLOCKDATA, dataLen) == 4 && offsetof(RTCCLOCKDATA, bits) == 8 &&
+              offsetof(RTCCLOCKDATA, state) == 12 && offsetof(RTCCLOCKDATA, data) == 16 &&
+              offsetof(RTCCLOCKDATA, reserved) == 28 && offsetof(RTCCLOCKDATA, reserved2) == 40 &&
+              offsetof(RTCCLOCKDATA, reserved3) == 44, "RTCCLOCKDATA layout changed");
+
+static variable_desc rtcSaveData[] = {
+  UTIL_BYTES(&rtcClockData.byte0, 4), // byte0, byte1, byte2, command
+  UTIL_VAR(rtcClockData.dataLen, int),
+  UTIL_VAR(rtcClockData.bits, int),
+  UTIL_VAR(rtcClockData.state, RTCSTATE),
+  UTIL_BYTES(&rtcClockData.data[0], 24), // data, reserved
+  UTIL_BYTES(&rtcClockData.reserved2, 4), // reserved2 and padding
+  UTIL_VAR(rtcClockData.reserved3, u32),
+  UTIL_END
+};
+
 void rtcSaveGame(gzFile gzFile)
 {
-  utilGzWrite(gzFile, &rtcClockData, sizeof(rtcClockData));
+  utilWriteData(gzFile, rtcSaveData);
 }
 
 void rtcReadGame(gzFile gzFile)
 {
-  utilGzRead(gzFile, &rtcClockData, sizeof(rtcClockData));
+  utilReadData(gzFile, rtcSaveData);
 }

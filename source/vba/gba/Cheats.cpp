@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <ctype.h>
@@ -2572,11 +2573,42 @@ void cheatsAddCBACode(const char *code, const char *desc)
   }
 }
 
+// The cheat list is stored in the state as an array of CheatsData in its
+// memory layout, with the multi-byte members big-endian
+static_assert(sizeof(CheatsData) == 84, "CheatsData layout changed");
+static_assert(offsetof(CheatsData, enabled) == 12 && offsetof(CheatsData, rawaddress) == 16 &&
+              offsetof(CheatsData, address) == 20 && offsetof(CheatsData, value) == 24 &&
+              offsetof(CheatsData, oldValue) == 28 && offsetof(CheatsData, codestring) == 32 &&
+              offsetof(CheatsData, desc) == 52, "CheatsData layout changed");
+
+static void cheatsStateData(gzFile file, bool write)
+{
+  for(unsigned int i = 0; i < sizeof(cheatsList) / sizeof(cheatsList[0]); i++) {
+    CheatsData &c = cheatsList[i];
+    variable_desc data[] = {
+      UTIL_VAR(c.code, int),
+      UTIL_VAR(c.size, int),
+      UTIL_VAR(c.status, int),
+      UTIL_BYTES(&c.enabled, 4), // enabled and padding
+      UTIL_VAR(c.rawaddress, u32),
+      UTIL_VAR(c.address, u32),
+      UTIL_VAR(c.value, u32),
+      UTIL_VAR(c.oldValue, u32),
+      UTIL_BYTES(&c.codestring[0], 52), // codestring and desc
+      UTIL_END
+    };
+    if(write)
+      utilWriteData(file, data);
+    else
+      utilReadData(file, data);
+  }
+}
+
 void cheatsSaveGame(gzFile file)
 {
   utilWriteInt(file, cheatsNumber);
 
-  utilGzWrite(file, cheatsList, sizeof(cheatsList));
+  cheatsStateData(file, true);
 }
 
 void cheatsReadGame(gzFile file, int version)
@@ -2586,7 +2618,7 @@ void cheatsReadGame(gzFile file, int version)
   cheatsNumber = utilReadInt(file);
 
   if (version > 8)
-    utilGzRead(file, cheatsList, sizeof(cheatsList));
+    cheatsStateData(file, false);
 
 
   bool firstCodeBreaker = true;
@@ -2598,10 +2630,10 @@ void cheatsReadGame(gzFile file, int version)
         cheatsList[i].size = utilReadInt(file);
         cheatsList[i].status = utilReadInt(file);
         cheatsList[i].enabled = utilReadInt(file) ? true : false;
-        utilGzRead(file, &cheatsList[i].address, sizeof(u32));
+        utilGzReadBE(file, &cheatsList[i].address, sizeof(u32), sizeof(u32));
         cheatsList[i].rawaddress = cheatsList[i].address;
-        utilGzRead(file, &cheatsList[i].value, sizeof(u32));
-        utilGzRead(file, &cheatsList[i].oldValue, sizeof(u32));
+        utilGzReadBE(file, &cheatsList[i].value, sizeof(u32), sizeof(u32));
+        utilGzReadBE(file, &cheatsList[i].oldValue, sizeof(u32), sizeof(u32));
         utilGzRead(file, &cheatsList[i].codestring, 20*sizeof(char));
         utilGzRead(file, &cheatsList[i].desc, 32*sizeof(char));
     }

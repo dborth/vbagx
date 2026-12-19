@@ -1,3 +1,4 @@
+#include <stddef.h>
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -37,11 +38,38 @@ void gbCheatUpdateMap()
   }
 }
 
+// The cheats are stored in the state as an array of gbCheat in its memory layout,
+// with the multi-byte members big-endian
+static_assert(sizeof(gbCheat) == 64, "gbCheat layout changed");
+static_assert(offsetof(gbCheat, cheatDesc) == 20 && offsetof(gbCheat, address) == 52 &&
+              offsetof(gbCheat, code) == 56 && offsetof(gbCheat, compare) == 60 &&
+              offsetof(gbCheat, value) == 61 && offsetof(gbCheat, enabled) == 62,
+              "gbCheat layout changed");
+
+static void gbCheatsStateData(gzFile gzFile, int count, bool write)
+{
+  for(int i = 0; i < count; i++) {
+    gbCheat &c = gbCheatList[i];
+    variable_desc data[] = {
+      UTIL_BYTES(&c.cheatCode[0], 52), // cheatCode and cheatDesc
+      UTIL_VAR(c.address, u16),
+      UTIL_BYTES((u8 *)&c.address + sizeof(u16), 2), // padding
+      UTIL_VAR(c.code, int),
+      UTIL_BYTES(&c.compare, 4), // compare, value, enabled and padding
+      UTIL_END
+    };
+    if(write)
+      utilWriteData(gzFile, data);
+    else
+      utilReadData(gzFile, data);
+  }
+}
+
 void gbCheatsSaveGame(gzFile gzFile)
 {
   utilWriteInt(gzFile, gbCheatNumber);
   if(gbCheatNumber>0)
-    utilGzWrite(gzFile, &gbCheatList[0], sizeof(gbCheat)*gbCheatNumber);
+    gbCheatsStateData(gzFile, gbCheatNumber, true);
 }
 
 void gbCheatsReadGame(gzFile gzFile, int version)
@@ -72,7 +100,7 @@ void gbCheatsReadGame(gzFile gzFile, int version)
     gbCheatNumber = utilReadInt(gzFile);
 
     if(gbCheatNumber>0) {
-      utilGzRead(gzFile, &gbCheatList[0], sizeof(gbCheat)*gbCheatNumber);
+      gbCheatsStateData(gzFile, gbCheatNumber, false);
     }
   }
 

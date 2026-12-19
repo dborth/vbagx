@@ -225,9 +225,9 @@ static struct {
 
 static char dummy_state [735 * 2];
 
-#define SKIP( type, name ) { dummy_state, sizeof (type) }
+#define SKIP( type, name ) UTIL_SKIP( dummy_state, type )
 
-#define LOAD( type, name ) { &name, sizeof (type) }
+#define LOAD( type, name ) UTIL_VAR( name, type )
 
 // Old save state support
 
@@ -288,7 +288,7 @@ static variable_desc gbsound_format [] =
 	SKIP( int, sound4EnvelopeATLReload ),
 	SKIP( int, sound4EnvelopeUpDown ),
 	SKIP( int, soundEnableFlag ),
-	{ NULL, 0 }
+	UTIL_END
 };
 
 static variable_desc gbsound_format2 [] =
@@ -304,7 +304,7 @@ static variable_desc gbsound_format2 [] =
 	SKIP( int, freq3high ),
 	SKIP( int, sound4ATLreload ),
 	SKIP( int, freq4 ),
-	{ NULL, 0 }
+	UTIL_END
 };
 
 static variable_desc gbsound_format3 [] =
@@ -312,7 +312,7 @@ static variable_desc gbsound_format3 [] =
 	SKIP( u8[2*735], soundBuffer ),
 	SKIP( u8[2*735], soundBuffer ),
 	SKIP( u16[735], soundFinalWave ),
-	{ NULL, 0 }
+	UTIL_END
 };
 
 enum {
@@ -392,7 +392,7 @@ static variable_desc gb_state [] =
 	// Emulator
 	SKIP( int [16], room_for_expansion ),
 
-	{ NULL, 0 }
+	UTIL_END
 };
 
 void gbSoundSaveGame( gzFile out )

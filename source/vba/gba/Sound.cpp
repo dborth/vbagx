@@ -613,9 +613,9 @@ bool soundInit()
 
 static int dummy_state [16];
 
-#define SKIP( type, name ) { dummy_state, sizeof (type) }
+#define SKIP( type, name ) UTIL_SKIP( dummy_state, type )
 
-#define LOAD( type, name ) { &name, sizeof (type) }
+#define LOAD( type, name ) UTIL_VAR( name, type )
 
 static struct {
 	gb_apu_state_t apu;
@@ -701,16 +701,16 @@ static variable_desc old_gba_state [] =
 	// skipped manually
 	//LOAD( int, soundBuffer[0][0], 6*735 },
 	//LOAD( int, soundFinalWave[0], 2*735 },
-	{ NULL, 0 }
+	UTIL_END
 };
 
 variable_desc old_gba_state2 [] =
 {
-	LOAD( u8 [0x20], state.apu.regs [0x20] ),
+	UTIL_BYTES( &state.apu.regs [0x20], 0x20 ),  // wave RAM bank 2
 	SKIP( int, sound3Bank ),
 	SKIP( int, sound3DataSize ),
 	SKIP( int, sound3ForcedOutput ),
-	{ NULL, 0 }
+	UTIL_END
 };
 
 // New state format
@@ -761,7 +761,7 @@ static variable_desc gba_state [] =
 
 	SKIP( int [15], room_for_expansion ),
 
-	{ NULL, 0 }
+	UTIL_END
 };
 
 // Reads and discards count bytes from in
