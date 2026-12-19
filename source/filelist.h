@@ -73,6 +73,12 @@
 #include "controller_wiiupro_png.h"
 #include "controller_gamecube_png.h"
 #include "controller_charging_png.h"
+#ifdef __SWITCH__
+#include "controller_switch_pro_png.h"
+#include "controller_joycons_png.h"
+#include "controller_joycon_left_png.h"
+#include "controller_joycon_right_png.h"
+#endif
 #include "default_preview_png.h"
 #include "player1_point_png.h"
 #include "player2_point_png.h"

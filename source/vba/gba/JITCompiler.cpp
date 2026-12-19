@@ -44,6 +44,9 @@
 #include "GBAinline.h"
 #include "GBAcpu.h"
 
+// The trace compiler emits PowerPC code: it only exists in builds that can run the JIT
+#if VBA_JIT
+
 #define MAX_WORDS 3072
 // How far past cpuNextEvent a block is allowed to run. IRQ-latency-sensitive
 // code tolerated ~150 extra cycles in testing; each extra yield costs a full trampoline
@@ -2424,3 +2427,5 @@ BasicBlock* JITCompileThumbTrace(u32 startPC, JITCache& cache) {
 
 	return cache.registerBlock(startPC, instrCount, (JITBlockFunc)blockStart);
 }
+
+#endif // VBA_JIT

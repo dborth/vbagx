@@ -143,6 +143,73 @@ void ResetControls(int wiiCtrl)
 		btnmap[INPUT_HW_DRC][i++] = INPUT_TRIGGER_L;
 		btnmap[INPUT_HW_DRC][i++] = INPUT_TRIGGER_R;
 	}
+
+	/*** Switch Pro Controller Padmap ***/
+	if(wiiCtrl == INPUT_HW_SWITCH_PRO || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_Y;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_B;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_MINUS;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_PLUS;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_SWITCH_PRO][i++] = INPUT_TRIGGER_R;
+	}
+
+	/*** Switch Joy-Cons (pair or handheld) Padmap ***/
+	if(wiiCtrl == INPUT_HW_SWITCH_JOYCONS || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_Y;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_B;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_MINUS;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_PLUS;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_SWITCH_JOYCONS][i++] = INPUT_TRIGGER_R;
+	}
+
+	// A single Joy-Con's D-pad is its stick (the driver reports it as direction buttons), and SL/SR take the
+	// Select/Start/shoulder buttons the other half would have
+
+	/*** Switch left Joy-Con Padmap (sideways) ***/
+	if(wiiCtrl == INPUT_HW_SWITCH_JOYCON_L || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_Y;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_B;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_MINUS;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_TRIGGER_R;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_SWITCH_JOYCON_L][i++] = INPUT_BTN_X;
+	}
+
+	/*** Switch right Joy-Con Padmap (sideways) ***/
+	if(wiiCtrl == INPUT_HW_SWITCH_JOYCON_R || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_Y;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_B;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_R;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_PLUS;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_X;
+	}
 }
 
 void systemPossibleCartridgeRumble(bool rumbleOn) {
@@ -176,6 +243,8 @@ uint32_t ClassicStyleHeld(const InputPadData& data)
 	if (data.hw_connected[INPUT_HW_CLASSIC]) held |= data.hw_buttons_h[INPUT_HW_CLASSIC];
 	if (data.hw_connected[INPUT_HW_WUPC]) held |= data.hw_buttons_h[INPUT_HW_WUPC];
 	if (data.hw_connected[INPUT_HW_DRC]) held |= data.hw_buttons_h[INPUT_HW_DRC];
+	if (data.hw_connected[INPUT_HW_SWITCH_PRO]) held |= data.hw_buttons_h[INPUT_HW_SWITCH_PRO];
+	if (data.hw_connected[INPUT_HW_SWITCH_JOYCONS]) held |= data.hw_buttons_h[INPUT_HW_SWITCH_JOYCONS];
 	return held;
 }
 
@@ -184,6 +253,9 @@ uint32_t StandardMovement(unsigned short chan)
 	if (!controller[chan]) return 0;
 	const InputPadData& pad = controller[chan]->getPadData();
 	uint32_t J = 0;
+
+	// Not for a single Joy-Con: its stick is its D-pad, so it goes through the buttons like one
+	if (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] || pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R]) return 0;
 	
 	float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
 	if (pad.stickY > sensitivity) J |= VBA_UP;
@@ -257,7 +329,8 @@ uint32_t GameButtonsHeld(const InputPadData& data)
 		if (!data.hw_connected[hw]) continue;
 		uint32_t buttons = data.hw_buttons_h[hw];
 
-		if (hw == INPUT_HW_CLASSIC || hw == INPUT_HW_WUPC || hw == INPUT_HW_DRC)
+		if (hw == INPUT_HW_CLASSIC || hw == INPUT_HW_WUPC || hw == INPUT_HW_DRC ||
+			hw == INPUT_HW_SWITCH_PRO || hw == INPUT_HW_SWITCH_JOYCONS)
 		{
 			const uint32_t a = buttons & INPUT_BTN_A;
 			const uint32_t b = buttons & INPUT_BTN_B;
@@ -551,6 +624,11 @@ static uint32_t DecodeJoy(unsigned short pad)
 		if (data.substickX > 0.55f) {
 			J |= VBA_SPEED;
 		}
+		// A single Joy-Con has no right stick: its stick click stands in
+		else if ((data.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && (data.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & INPUT_THUMB_L)) ||
+			(data.hw_connected[INPUT_HW_SWITCH_JOYCON_R] && (data.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_R] & INPUT_THUMB_L))) {
+			J |= VBA_SPEED;
+		}
 	}
 
 	// Evaluate Standard Buttons
@@ -589,6 +667,12 @@ bool isMenuRequested()
 		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) &&
 							   (pad.buttons_h & INPUT_TRIGGER_R) &&
 							   (pad.buttons_h & INPUT_BTN_PLUS);
+
+		// A left Joy-Con on its own has Minus where the others have Plus
+		const uint32_t leftJoyConMenu = INPUT_TRIGGER_L | INPUT_TRIGGER_R | INPUT_BTN_MINUS;
+		if (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] &&
+			(pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & leftJoyConMenu) == leftJoyConMenu)
+			lPlusRPlusStart = true;
 
 		if (rightStickLeft || lPlusRPlusStart || homePressed)
 		{

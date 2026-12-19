@@ -48,7 +48,12 @@ static WiiPlatform platformInstance;
 #include "drivers/wut/WutPlatform.h"
 static WutPlatform platformInstance;
 #endif
+#ifdef __SWITCH__
+Platform* NxGetPlatform(); // drivers/nx/NxPlatform.cpp
+Platform* platform = NxGetPlatform();
+#else
 Platform* platform = &platformInstance;
+#endif
 
 extern int emulating;
 void StopColorizing();
@@ -73,7 +78,7 @@ int main(int, char *[])
 	PlatformConfig platformConfig;
 	platformConfig.canvasWidth = 640;
 	platformConfig.canvasHeight = 480;
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 	platformConfig.assetScaleX = 3.0f;
 	platformConfig.assetScaleY = 2.25f;
 #endif
@@ -96,6 +101,10 @@ int main(int, char *[])
 	// store path app was loaded from
 	if(argc > 0 && argv[0] != nullptr)
 		CreateAppPath(argv[0]);
+	#elif defined(__SWITCH__)
+	// the app's own folder, whatever folder the .nro was started from
+	if(platform->getFileSystem()->getPath(appPath, sizeof(appPath), DEVICE_SD, APPFOLDER))
+		CreateDirectory(appPath);
 	#endif
 
 	InitGUI();

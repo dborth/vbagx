@@ -67,6 +67,8 @@ struct ControllerLayout {
 //!INPUT_BTN_PLUS and its Z is INPUT_TRIGGER_ZR; the Nunchuk's C is INPUT_TRIGGER_L and its Z is
 //!INPUT_TRIGGER_ZL; a stick spot's id is its click bit (INPUT_THUMB_L / INPUT_THUMB_R) whether or not the
 //!hardware has a click. A D-pad is one drawn cross plus four ghost arms (INPUT_BTN_UP ...) that light up.
+//!A sideways Joy-Con's four buttons are named by position (right = A, bottom = B, top = X, left = Y), SL and SR are
+//!INPUT_TRIGGER_L and INPUT_TRIGGER_R, and an upright pair's left buttons are four separate D-pad buttons.
 const ControllerLayout& WiiUProControllerLayout();
 const ControllerLayout& GamePadControllerLayout();		//!< Wii U GamePad
 const ControllerLayout& GameCubeControllerLayout();
@@ -74,5 +76,9 @@ const ControllerLayout& ClassicControllerLayout();
 const ControllerLayout& WiimoteControllerLayout();		//!< Held upright (pointer style)
 const ControllerLayout& WiimoteSidewaysControllerLayout();	//!< Held sideways (D-pad on the left)
 const ControllerLayout& WiimoteNunchukControllerLayout();	//!< Nunchuk on the left, Wiimote on the right
+const ControllerLayout& SwitchJoyConsControllerLayout();		//!< Both Joy-Con, upright
+const ControllerLayout& SwitchJoyConLeftControllerLayout();	//!< Left Joy-Con held sideways (stick on the left, SL/SR up)
+const ControllerLayout& SwitchJoyConRightControllerLayout();	//!< Right Joy-Con held sideways (stick on the left, SL/SR up)
+const ControllerLayout& SwitchProControllerLayout();
 
 #endif

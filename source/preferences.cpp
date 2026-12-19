@@ -23,6 +23,10 @@
 #include <coreinit/userconfig.h>
 #include "drivers/wut/WutUpscaleFilters.h"
 #endif
+#ifdef __SWITCH__
+#include "drivers/nx/NxSystem.h"
+#include "drivers/nx/NxUpscaleFilters.h"
+#endif
 
 #include "vbagx.h"
 #include "menu/menu.h"
@@ -263,6 +267,10 @@ preparePrefsData ()
 	createXMLController(btnmap[INPUT_HW_NUNCHUK], "ncpadmapping", "Nunchuk");
 	createXMLController(btnmap[INPUT_HW_WUPC], "wupcpadmapping", "Wii U Pro Controller");
 	createXMLController(btnmap[INPUT_HW_DRC], "drcpadmapping", "Wii U Gamepad");
+	createXMLController(btnmap[INPUT_HW_SWITCH_PRO], "swpropadmapping", ctrlrName[INPUT_HW_SWITCH_PRO]);
+	createXMLController(btnmap[INPUT_HW_SWITCH_JOYCONS], "swjcpadmapping", ctrlrName[INPUT_HW_SWITCH_JOYCONS]);
+	createXMLController(btnmap[INPUT_HW_SWITCH_JOYCON_L], "swjclpadmapping", ctrlrName[INPUT_HW_SWITCH_JOYCON_L]);
+	createXMLController(btnmap[INPUT_HW_SWITCH_JOYCON_R], "swjcrpadmapping", ctrlrName[INPUT_HW_SWITCH_JOYCON_R]);
 
 	int datasize = mxmlSaveString(xml, (char *)savebuffer, SAVEBUFFERSIZE, XMLSaveCallback);
 
@@ -576,6 +584,10 @@ static bool decodePrefsData ()
 	loadXMLController(btnmap[INPUT_HW_NUNCHUK], "ncpadmapping");
 	loadXMLController(btnmap[INPUT_HW_WUPC], "wupcpadmapping");
 	loadXMLController(btnmap[INPUT_HW_DRC], "drcpadmapping");
+	loadXMLController(btnmap[INPUT_HW_SWITCH_PRO], "swpropadmapping");
+	loadXMLController(btnmap[INPUT_HW_SWITCH_JOYCONS], "swjcpadmapping");
+	loadXMLController(btnmap[INPUT_HW_SWITCH_JOYCON_L], "swjclpadmapping");
+	loadXMLController(btnmap[INPUT_HW_SWITCH_JOYCON_R], "swjcrpadmapping");
 
 	// Emulation Settings
 
@@ -681,14 +693,14 @@ void FixInvalidSettings()
 		EmuSettings.language = LANG_ENGLISH;
 	if(!(EmuSettings.videoHardwareSoften >= VIDEO_HW_SOFTEN_OFF && EmuSettings.videoHardwareSoften < VIDEO_HW_SOFTEN_LENGTH))
 		EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_AUTO;
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 	if(!(EmuSettings.videoUpscalingFilter >= UPSCALE_NONE && EmuSettings.videoUpscalingFilter < NUM_UPSCALE_FILTERS))
 		EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
 #endif
 	if(!(EmuSettings.videoAspectRatioCorrection >= SCALING_MAINTAIN_ASPECT && EmuSettings.videoAspectRatioCorrection < SCALING_LENGTH))
 		EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
-#if defined(HW_RVL) || defined(__WIIU__)
-	// 16:9 Correction is GameCube-only; on Wii / Wii U the TV aspect ratio is detected
+#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__)
+	// 16:9 Correction is GameCube-only; on Wii / Wii U / Switch the TV aspect ratio is detected (the Switch's is always 16:9)
 	if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
 		EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
 #endif
@@ -745,6 +757,29 @@ static int GetWiiUSystemLanguage()
 }
 #endif
 
+#ifdef __SWITCH__
+static int GetSwitchSystemLanguage()
+{
+	// libnx's SetLanguage numbers, see NxSystem.h
+	switch(NxGetSystemLanguage())
+	{
+		case 0: return LANG_JAPANESE;
+		case 1: case 12: return LANG_ENGLISH;
+		case 2: case 13: return LANG_FRENCH;
+		case 3: return LANG_GERMAN;
+		case 4: return LANG_ITALIAN;
+		case 5: case 14: return LANG_SPANISH;
+		case 6: case 15: return LANG_SIMP_CHINESE;
+		case 7: return LANG_KOREAN;
+		case 8: return LANG_DUTCH;
+		case 9: return LANG_PORTUGUESE;
+		case 17: return LANG_BRAZILIAN_PORTUGUESE;
+		case 11: case 16: return LANG_SIMP_CHINESE; // traditional: not supported
+		default: return LANG_ENGLISH;
+	}
+}
+#endif
+
 void DefaultSettings()
 {
 	memset (&EmuSettings, 0, sizeof (EmuSettings));
@@ -773,7 +808,7 @@ void DefaultSettings()
 	EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_SHARP;
 #if defined(HW_RVL) || defined(HW_DOL)
 	EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
-#elif defined(__WIIU__)
+#elif defined(__WIIU__) || defined(__SWITCH__)
 	EmuSettings.videoUpscalingFilter = UPSCALE_SHARP_BILINEAR;
 #else
 	EmuSettings.videoUpscalingFilter = 0;
@@ -817,6 +852,8 @@ void DefaultSettings()
 	EmuSettings.language = SYS_GetLanguage() + LANG_ENGLISH;
 #elif defined(__WIIU__)
 	EmuSettings.language = GetWiiUSystemLanguage();
+#elif defined(__SWITCH__)
+	EmuSettings.language = GetSwitchSystemLanguage();
 #else
 	EmuSettings.language = LANG_ENGLISH;
 #endif
@@ -881,6 +918,11 @@ static int GetPrefsSubfolderCandidates(int device, const char * outFolders[2])
 		outFolders[0] = APPFOLDER;
 		return 1;
 	}
+
+#ifdef __SWITCH__
+	outFolders[0] = APPFOLDER;
+	return 1;
+#endif
 
 #ifdef __WIIU__
 	outFolders[0] = "wiiu/apps/" APPFOLDER;

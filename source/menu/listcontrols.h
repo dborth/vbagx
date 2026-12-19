@@ -14,7 +14,9 @@
  *   Next mode     R                          -                   -                   -
  *   Next view     Y                          2                   2                   (the icons)
  *
- * "Pads with shoulders" are the GameCube controller, Classic and Pro controllers, and the GamePad.
+ * "Pads with shoulders" are the GameCube controller, Classic and Pro controllers, the GamePad, and the Switch
+ * Pro Controller and Joy-Con. A single Joy-Con held sideways has L and R (SL and SR) and Y like the others, but
+ * the left one has no +: its Favorite is X (its top button) instead.
  * The mode and view buttons work on any controller
  * at any time (- also steps to the next mode on a pad, and Wiimote 1 and 2 on one held upright);
  * only the tips depend on the controller: ListControls follows the last one that pressed a button.
@@ -52,6 +54,7 @@ enum class ListPad
 {
 	NONE,				//!< Nothing with buttons to point at: nothing connected
 	FULL,				//!< Classic, Pro and GamePad, with A B X Y L R
+	JOYCON_LEFT,		//!< A single left Joy-Con, sideways: as FULL, but with no +
 	GAMECUBE,
 	WIIMOTE,			//!< Held upright, nothing plugged in
 	WIIMOTE_SIDEWAYS,
@@ -84,6 +87,19 @@ inline uint32_t ListActionMask(ListAction action, bool sideways)
 	}
 }
 
+//!A single left Joy-Con has no +, so it marks a favorite with X (its top button, sideways). + is read by the
+//!favorite button itself; this is the other one.
+inline bool ListFavoriteAltPressed()
+{
+	for(int ch = 0; ch < 4; ch++)
+	{
+		const InputController * c = controller[ch];
+		if(c && (c->getPadData().hw_buttons_d[INPUT_HW_SWITCH_JOYCON_L] & INPUT_BTN_X))
+			return true;
+	}
+	return false;
+}
+
 //!Whether any controller pressed the button for an action this frame. Open is the list's own (A / 2).
 inline bool ListActionPressed(ListAction action)
 {
@@ -109,6 +125,17 @@ inline ListGlyph ListGlyphFor(ListPad pad, ListAction action)
 			{
 				case ListAction::OPEN:      return { B, "A" };
 				case ListAction::FAVORITE:  return { P, "" };
+				case ListAction::MODE_PREV: return { K, "L" };
+				case ListAction::MODE_NEXT: return { K, "R" };
+				case ListAction::VIEW:      return { B, "Y" };
+				default: break;
+			}
+			break;
+		case ListPad::JOYCON_LEFT:
+			switch(action)
+			{
+				case ListAction::OPEN:      return { B, "A" };
+				case ListAction::FAVORITE:  return { B, "X" };
 				case ListAction::MODE_PREV: return { K, "L" };
 				case ListAction::MODE_NEXT: return { K, "R" };
 				case ListAction::VIEW:      return { B, "Y" };
@@ -180,7 +207,12 @@ inline ListPad ListPadFor(const InputPadData& pad, int hardware, bool sideways)
 		case INPUT_HW_CLASSIC:
 		case INPUT_HW_WUPC:
 		case INPUT_HW_DRC:
+		case INPUT_HW_SWITCH_PRO:
+		case INPUT_HW_SWITCH_JOYCONS:
+		case INPUT_HW_SWITCH_JOYCON_R:
 			return ListPad::FULL;
+		case INPUT_HW_SWITCH_JOYCON_L:
+			return ListPad::JOYCON_LEFT;
 		default:
 			return ListPad::NONE;
 	}

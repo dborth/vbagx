@@ -2,7 +2,7 @@
 
 [github.com/dborth/vbagx](https://github.com/dborth/vbagx) — GPL licensed
 
-Visual Boy Advance GX is a Game Boy / Game Boy Color / Game Boy Advance emulator for the **Nintendo GameCube**, **Wii**, and **Wii U**, built on [VBA-M](https://github.com/visualboyadvance-m/visualboyadvance-m) and the shared [`libgui`](https://github.com/dborth/libgui) UI/driver framework.
+Visual Boy Advance GX is a Game Boy / Game Boy Color / Game Boy Advance emulator for the **Nintendo GameCube**, **Wii**, **Wii U**, and **Switch**, built on [VBA-M](https://github.com/visualboyadvance-m/visualboyadvance-m) and the shared [`libgui`](https://github.com/dborth/libgui) UI/driver framework.
 
 Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your console needs to be set up to run unsigned code first. If you haven't done that yet, jump to **[Installation](#installation)** below; it links to a step-by-step guide for whichever console you have.
 
@@ -15,6 +15,7 @@ Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your conso
   - [Wii](#wii)
   - [GameCube](#gamecube)
   - [Wii U](#wii-u)
+  - [Switch](#switch)
 - [Autoboot (Wii)](#autoboot-wii)
 - [A Game in Its Own App (Wii U)](#a-game-in-its-own-app-wii-u)
 - [Initial Setup](#initial-setup)
@@ -58,6 +59,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 | Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wii]            |
 | GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-gamecube]       |
 | Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wiiu]           |
+| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-switch]         |
 
 [Actions]: https://github.com/dborth/vbagx/actions/workflows/build.yml
 [Build]: https://github.com/dborth/vbagx/actions/workflows/build.yml/badge.svg
@@ -65,6 +67,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 [vbagx-wii]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Wii.zip
 [vbagx-gamecube]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-GameCube.zip
 [vbagx-wiiu]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-WiiU.zip
+[vbagx-switch]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Switch.zip
 
 > The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via VC-style injection for GamePad support. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
@@ -75,21 +78,22 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Custom-built dynamic recompiler (JIT) for GBA games, written from the ground up for VBA-GX — see [Dynamic Recompilation (JIT)](#dynamic-recompilation-jit)
 - ARAM/SD hybrid virtual memory pager on GameCube — ROM data is backed by ARAM/SD completely transparently, which is what makes the JIT possible there
 - Native 48kHz audio output with no upsampling, dropout-resistant buffering, and smooth fades instead of clicks
-- Wiimote, Nunchuk, Wii Classic Controller, Wii U Pro Controller, and GameCube Controller support
+- Wiimote, Nunchuk, Wii Classic Controller, Wii U Pro Controller, and GameCube Controller support, plus the Switch Pro Controller and Joy-Cons (pair, handheld, or a single Joy-Con held sideways)
 - **Wii U GamePad** support — full touch + buttons on the **native Wii U build**; buttons/sticks and display (no touch) on **vWii via VC-style injection** — see [Wii U](#wii-u)
-- Native Wii U build outputs up to **1080p**, with a **GX2 shader-based ScaleFX** upscaler built specifically for the Wii U's GPU
+- Native Wii U and Switch versions output up to **1080p**, with a **GPU shader-based ScaleFX** upscaler (GX2 on Wii U, deko3d on Switch)
+- **Switch touch screen** support in the menus, and the same game list, saves, cheats and network shares as every other version — see [Switch](#switch)
 - Rotation sensor, solar sensor (Boktai), and rumble support — on Wii U, GamePad rumble uses a shorter, reduced-amplitude pattern than the Wiimote
 - Special Wii-style motion/gesture controls built in for select games — see [Special Wii Controls](#special-wii-controls)
 - Save Mode: automatically resume from a Snapshot, keep the Cartridge Save, or manage everything yourself
 - Cheat code support (Libretro `.cht` format) for both GBA and GB/GBC games
 - IPS/UPS patch support
 - Fully customizable, per-controller button mappings, including "Match Wii Controls" per game
-- SD, USB, DVD, and SMB network share support (native Wii U build supports FAT32/exFAT/NTFS USB via Mocha), plus ZIP/7z archive loading
+- SD, USB, DVD, and SMB network share support (the native Wii U build supports FAT32/exFAT/NTFS USB via Mocha, and the Switch build up to three USB drives), plus ZIP/7z archive loading
 - Turbo Mode, screen zoom, widescreen, unfiltered and 240p video options, fixed pixel ratio (1x/2x/3x)
-- Upscaling filters — hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX on Wii U — plus scanlines
+- Upscaling filters — hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX and Sharp Bilinear on Wii U and Switch — plus scanlines
 - Native loading/saving of ROMs and Cartridge Saves from Goomba (a GB emulator for GBA)
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
-- **Game list** with three modes, **Browse | Favorites | Recent**, and three layouts, **List**, **Cover Flow** and **Grid**. Press **+** (**Start** on GameCube) on a game to mark it with a star: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The button tips on the page follow whichever controller you are using. See [Game List](#game-list)
+- **Game list** with three modes, **Browse | Favorites | Recent**, and three layouts, **List**, **Cover Flow** and **Grid**. Press **+** (**Start** on GameCube, **X** on a single left Joy-Con, which has no +) on a game to mark it with a star: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The button tips on the page follow whichever controller you are using. See [Game List](#game-list)
 - Cover art / screenshot / artwork preview support
 - **Autoboot** straight into a game: with launch arguments on the [Wii](#autoboot-wii), or as [its own app](#a-game-in-its-own-app-wii-u) on the Wii U
 - Open source
@@ -227,6 +231,55 @@ Consult the injector's own documentation/thread for anything version-specific �
 
 ---
 
+### Switch
+
+The Switch version is a native application that runs from the Homebrew Menu on a Switch with custom firmware (Atmosphere). It plays in both handheld and docked mode, and outputs up to **1080p**.
+
+1. Follow the **[Switch Homebrew Guide](https://switch.hacks.guide/)** to set up custom firmware and the Homebrew Menu if you haven't already. One-time setup per console.
+2. Download the Switch build (`VisualBoyAdvanceGX-Switch.zip` above) and copy its `switch/` folder to the root of your SD card. This puts `vbagx.nro` in `switch/vbagx/`.
+3. Put your games in the `vbagx/` folder at the root of the SD card, as on every other version (see [All Platforms: SD Card & Folder Layout](#all-platforms-sd-card--folder-layout)).
+4. Start **Visual Boy Advance GX** from the Homebrew Menu. Open the Homebrew Menu by holding **R** while starting a game ("title takeover") rather than from the Album, which gives applications far less memory.
+
+```text
+SD:/
+├── switch/
+│   └── vbagx/
+│       └── vbagx.nro
+└── vbagx/
+    ├── settings.xml      ← created the first time you run it
+    └── roms/
+        └── ...
+```
+
+The app's own files all live in `vbagx/` on the SD card: `settings.xml`, `favorites.txt` and `recent.txt`, any [custom font](#language--custom-fonts), and the `roms/`, `saves/`, `cheats/`, `screenshots/`, `covers/` and `artwork/` folders. Nothing is written to `switch/`, so you can update Visual Boy Advance GX by replacing `vbagx.nro` alone.
+
+#### Controllers
+
+Every controller works in the menus and in games, and each kind has its own [button mapping](#button-mappings), set up so you can start playing without changing anything:
+
+| Controller | How it works |
+|---|---|
+| **Pro Controller** | The full set of buttons: A/B/X/Y, D-pad, L/R, ZL/ZR, +/−, and both sticks. |
+| **Joy-Con pair** (and **handheld mode**) | The same buttons and mapping as the Pro Controller. In handheld mode the console's own controls are Player 1. |
+| **A single Joy-Con** (held sideways) | Its four face buttons are named by where they are: **right is A, bottom is B, top is X, left is Y**. SL and SR are **L** and **R**, and the stick moves the pointer in the menus and acts as the D-pad in games. Start and Select are on the + (right Joy-Con) or − (left Joy-Con) button and on SR. |
+
+Up to four players can connect at once. The **controller status bar** in the menu footer shows what is connected to each player slot, with each controller's battery level beneath it.
+
+- **The touch screen** works in the menus like a pointer: tap to click, as with a mouse. It is not used in games.
+- **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con).
+- **Turbo Mode** is on the right stick; a single Joy-Con, which has no right stick, uses a click of its stick instead.
+- **Rumble** is a short tick in the menus, and the game's own rumble where a game has it; see [Menu](#menu).
+
+#### Pressing HOME, sleep and closing the software
+
+Pressing **HOME**, putting the console to sleep, or opening any system overlay **saves your game** (according to your [Save Mode](#save-mode)) and pauses the emulator, with the sound off, until you return. If you then choose **Close Software** from the HOME menu, nothing more is lost: the save has already been written.
+
+Quitting Visual Boy Advance GX from its own **Exit** button returns you to the Homebrew Menu.
+
+#### Storage
+
+The SD card and up to three USB drives (FAT32, exFAT and NTFS) are listed alongside any [network share](#network-shares-smb). A USB drive can be plugged in or removed while the app is running.
+
 ## Autoboot (Wii)
 
 Visual Boy Advance GX can start straight into a game, with no game list. The game is passed to the app as two launch arguments, from the Homebrew Channel or from WiiFlow:
@@ -319,7 +372,7 @@ Press **A** on the **Settings** box from the main menu to open the settings scre
 
 ### Button Mappings
 
-Configure the GBA/GB controller independently for each input device you have connected (GameCube Controller, Wiimote, Nunchuk+Wiimote, Classic Controller, Wii U Pro Controller). Different controls are used depending on what's plugged into the Wii Remote — Nunchuk means Nunchuk + Wii Remote. GameCube controllers can be used at the same time as Wii Remotes, controlling the same player. Press **Home** while configuring to cancel.
+Configure the GBA/GB controller independently for each input device you have connected (GameCube Controller, Wiimote, Nunchuk+Wiimote, Classic Controller, Wii U Pro Controller, Switch Pro Controller, Joy-Cons). Different controls are used depending on what's plugged into the Wii Remote — Nunchuk means Nunchuk + Wii Remote. GameCube controllers can be used at the same time as Wii Remotes, controlling the same player. Press **Home** while configuring to cancel.
 
 Game Boy and Game Boy Color games don't have L and R buttons — those only work in Game Boy Advance games.
 
@@ -339,10 +392,10 @@ In addition to the controls you configure, these always apply:
 | Setting | Options |
 |---|---|
 | **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
-| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii and Wii U) |
-| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U upscaling filter |
+| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii, Wii U and Switch) |
+| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U or Switch upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
-| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U: None, ScaleFX, Sharp Bilinear |
+| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U and Switch: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
 | **GBA / GB Screen Zoom** | Horizontal and vertical zoom, kept separately for GBA and GB/GBC |
 | **GBA / GB Fixed Pixel Ratio** | Disabled, 1x, 2x, or 3x — overrides zoom and aspect ratio for a crisp integer-scaled image |
@@ -383,16 +436,16 @@ Which saves are written and loaded for you automatically is set by the **Save Mo
 | Option | Options |
 |---|---|
 | **Exit Action** *(GameCube/Wii only)* | Where **Exit** takes you. Wii: Auto, Return to Loader, Return to Wii Menu, Power off Wii. GameCube: Return to Loader, Reboot |
-| **Wiimote Orientation** | Vertical, Horizontal — only for a Wiimote with nothing plugged into it |
+| **Wiimote Orientation** *(Wii and Wii U only)* | Vertical, Horizontal — only for a Wiimote with nothing plugged into it |
 | **Music Volume** / **Sound Effects Volume** | |
 | **Language** | See [Language & Custom Fonts](#language--custom-fonts) |
 | **Preview Image** | See [Artwork](#artwork) |
 | **Game List View** | List, Cover Flow, Grid — see [Layouts](#layouts) |
-| **Rumble** | Enabled/Disabled |
+| **Rumble** | Enabled/Disabled — a short tick as you move through the menus, and a game's own rumble. On Wii U, the GamePad uses a shorter, reduced-amplitude pattern than the Wiimote; on Switch it is a light tick in the controller's HD rumble |
 
 ### Language & Custom Fonts
 
-For Japanese or Korean, supply a matching font file yourself — `jp.ttf` or `ko.ttf` — placed in your app folder (`apps/vbagx/` on Wii, `vbagx/` on the SD card root on Wii U — the same folder as `settings.xml` — alongside `vbagx-gc.dol` on GameCube). Once the font file is in place, select that language from **Settings → Menu → Language** and it switches fonts automatically.
+For Japanese or Korean, supply a matching font file yourself — `jp.ttf` or `ko.ttf` — placed in your app folder (`apps/vbagx/` on Wii, `vbagx/` on the SD card root on Wii U and Switch — the same folder as `settings.xml` — alongside `vbagx-gc.dol` on GameCube). Once the font file is in place, select that language from **Settings → Menu → Language** and it switches fonts automatically.
 
 You can also customize the menu's background music by dropping a `bg_music.ogg` into the same app folder.
 
@@ -444,19 +497,22 @@ Switch layouts with the view button (see [Controls](#controls)), by clicking one
 |---|---|---|---|---|
 | GameCube controller | **A** | **Start** | **L** / **R** | **Y** |
 | Wii Classic Controller, Wii U Pro Controller, Wii U GamePad | **A** | **+** | **L** / **R** | **Y** |
+| Switch Pro Controller, Joy-Con pair, handheld | **A** | **+** | **L** / **R** | **Y** |
+| A single right Joy-Con (sideways) | its right button (**A**) | **+** | **SL** / **SR** | its left button (**Y**) |
+| A single left Joy-Con (sideways) | its right button (**A**) | its top button (**X**) | **SL** / **SR** | its left button (**Y**) |
 | Wiimote | **A** | **+** | **1** / **-** | **2** |
 | Wiimote with a Nunchuk | **A** | **+** | **C** / **-** | **2** |
 | Wiimote held sideways | **2** | **+** | (none) / **-** | click the icons |
-| Wii U GamePad touch | tap | — | tap a tab | tap the icons |
+| Wii U GamePad or Switch touch screen | tap | — | tap a tab | tap the icons |
 
 - **Up / Down** move through the list. In the List layout, **Left / Right** turn the page; in Cover Flow they move along the covers; in Grid they move in all four directions. The left analog stick moves the pointer instead.
 - **-** also steps to the next mode on any controller that has it.
 - A sideways Wiimote's 1 and 2 are its B and A, so they are never used for anything else on that page; with a Wiimote held sideways, change the layout with the pointer, or under Settings.
-- A pointer or touch can always click a row or cover, a tab, the layout icons, the scroll bar, **Settings** and **Exit**. **Home** exits (on Wii U it opens the Wii U menu overlay).
+- A pointer or touch can always click a row or cover, a tab, the layout icons, the scroll bar, **Settings** and **Exit**. **Home** exits (on Wii U it opens the Wii U menu overlay); the Switch has no Home for applications, so use **Exit**.
 
 ### Favorites
 
-Press the favorite button (**+**, **Start** on GameCube) on a game in the list to add it to your favorites, and again to remove it. A favorite has a star at the right end of its row. Folders and files inside a 7z archive can't be favorites; the 7z itself can.
+Press the favorite button (**+**, **Start** on GameCube, **X** on a single left Joy-Con, which has no +) on a game in the list to add it to your favorites, and again to remove it. A favorite has a star at the right end of its row. Folders and files inside a 7z archive can't be favorites; the 7z itself can.
 
 In **Favorites** the favorite button removes the highlighted entry. In **Recent** it adds or removes a favorite.
 
@@ -464,7 +520,7 @@ The lists are kept in `favorites.txt` (up to 300 favorites) and `recent.txt` nex
 
 ## Gameplay
 
-Once you choose a game, it starts. Press **Home** to open the in-game menu (Saves, Button Mappings, Reset, Game Settings). Select **Main Menu** to return to the [game list](#game-list), or **Close** to resume play.
+Once you choose a game, it starts. Press **Home** to open the in-game menu (Saves, Button Mappings, Reset, Game Settings). Where a controller has no Home button — on the Switch, any controller — push the **right stick left** or hold **L + R + Start/+** instead. Select **Main Menu** to return to the [game list](#game-list), or **Close** to resume play.
 
 - **Saves** manages your Snapshots and the game's Cartridge Save, and sets the Save Mode (see [Saves](#saves)).
 - **Button Mappings** opens the [button mapping](#button-mappings) screen. For games with [special Wii controls](#special-wii-controls) it also holds the Match Wii Controls choice, and while that is on the button wears a small **Wii** (**GC** on GameCube) badge.
@@ -519,6 +575,8 @@ Spaces and hyphens inside a code are ignored, and hex digits are case-insensitiv
 ## Dynamic Recompilation (JIT)
 
 Visual Boy Advance GX includes a dynamic recompiler (JIT) for GBA games, built entirely from scratch for VBA-GX. Rather than interpreting GBA code one instruction at a time, it translates hot game code directly into native Broadway/Gekko CPU instructions, while carefully preserving the timing accuracy of the original interpreter core. The result is a major speed boost with excellent compatibility — even demanding GBA titles run with plenty of headroom above a full, locked 60fps, rather than merely scraping by.
+
+The recompiler generates PowerPC code, so it belongs to the GameCube, Wii and Wii U builds; the Switch build runs the interpreter core.
 
 Turn it on or off from **Settings → Emulation → GBA Dynamic Recompilation**. On Wii it's on solid ground and safe to leave on by default. On GameCube it's newer, made possible by the ARAM/SD hybrid ROM pager, and is offered as an option rather than the default while it gets more mileage across a wider range of games and ROM sizes.
 
@@ -602,9 +660,9 @@ Not based on any other game — designed specifically for VBA-GX's solar sensor 
 
 ## Building from Source
 
-Visual Boy Advance GX builds for GameCube, Wii and Wii U from this one repository. The toolchain
-and dependencies (devkitPro, `libogc2` or `wut`, and `libsmb2`, `libmocha` and
-`libdvm` built from source) are the same for every project that uses libgui,
+Visual Boy Advance GX builds for GameCube, Wii, Wii U and Switch from this one repository. The toolchain
+and dependencies (devkitPro, `libogc2`, `wut` or `libnx`, and `libsmb2`, `libmocha`,
+`libdvm` and `libusbhsfs` built from source) are the same for every project that uses libgui,
 so they are documented once in the
 **[libgui Building guide](https://github.com/dborth/libgui/blob/master/doc/building.md)**.
 Follow it through to the end of the dependency steps, then:
@@ -615,11 +673,16 @@ cd vbagx
 make -f Makefile.wii -j3     # Wii      -> executables/vbagx-wii.dol
 make -f Makefile.gc -j3      # GameCube -> executables/vbagx-gc.dol
 make -f Makefile.wiiu -j3    # Wii U    -> executables/vbagx-wiiu.wuhb
+make -f Makefile.switch -j3  # Switch   -> executables/vbagx-switch.nro
 ```
 
-Besides the libgui dependencies, Visual Boy Advance GX also needs `ppc-mxml`. This
-repository's `.github/workflows/build.yml` is a working reference for the full
-build.
+Besides the libgui dependencies, Visual Boy Advance GX also needs `mxml`. On GameCube, Wii
+and Wii U that is the `ppc-mxml` package. devkitPro has no mxml package for the
+Switch, so build it from source with `bash .github/scripts/build-mxml-switch.sh`.
+The Switch build also needs GNU gettext (`msgfmt`) for the language files, and its
+USB support comes from `libusbhsfs`; build with `NX_USB_STORAGE=0` to leave USB out.
+This repository's `.github/workflows/build.yml` is a working reference for the full
+build; for Switch it uses the `devkitpro/devkita64` container.
 
 ## Credits
 
@@ -641,6 +704,7 @@ And many others who have contributed over the years!
 - [Visual Boy Advance GX Project Page](https://github.com/dborth/vbagx)
 - [Wii Homebrew Guide](https://wii.hacks.guide/)
 - [Wii U Homebrew Guide](https://wiiu.hacks.guide/)
+- [Switch Homebrew Guide](https://switch.hacks.guide/)
 - [gc-forever.com — GameCube homebrew/hardware hub](https://www.gc-forever.com/)
 - [Swiss](https://github.com/emukidid/swiss-gc) — the recommended GameCube loader
 - [TeconMoon's WiiVC Injector Mod](https://github.com/Rodrigo-Matsuura/MoonWiiVCInjector/releases)

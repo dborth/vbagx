@@ -61,6 +61,14 @@ bool Contains(const std::vector<int>& v, int x)
 std::vector<int> HardwareList()
 {
 	std::vector<int> v;
+#ifdef __SWITCH__
+	// Only the Switch's own controllers
+	v.push_back(INPUT_HW_SWITCH_PRO);
+	v.push_back(INPUT_HW_SWITCH_JOYCONS);
+	v.push_back(INPUT_HW_SWITCH_JOYCON_L);
+	v.push_back(INPUT_HW_SWITCH_JOYCON_R);
+	return v;
+#endif
 #ifndef __WIIU__
 	v.push_back(INPUT_HW_GAMECUBE);
 #endif
@@ -89,7 +97,11 @@ int HardwareInUse(int channel)
 	if(!controller[channel])
 		return -1;
 	const InputPadData& pad = controller[channel]->getPadData();
+#ifdef __SWITCH__
+	static const int pressing[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R };
+#else
 	static const int pressing[] = { INPUT_HW_DRC, INPUT_HW_WUPC, INPUT_HW_CLASSIC, INPUT_HW_GAMECUBE, INPUT_HW_WIIMOTE };
+#endif
 	for(size_t i = 0; i < sizeof(pressing) / sizeof(pressing[0]); i++)
 	{
 		const int hw = pressing[i];
@@ -566,7 +578,13 @@ MappingView::MappingView(int hw, bool selectWii) :
 	// lit while held, so pressing a button on the controller shows which control it is
 	view->setLit([hw](int id){
 		const InputPadData * pad = PadData();
-		return pad && id > 0 && (pad->hw_buttons_h[hw] & (uint32_t)id) != 0;
+		if(!pad || id <= 0)
+			return false;
+		uint32_t mask = (uint32_t)id;
+		// a single Joy-Con's stick lights when pushed, being its D-pad
+		if(id == INPUT_THUMB_L && (hw == INPUT_HW_SWITCH_JOYCON_L || hw == INPUT_HW_SWITCH_JOYCON_R))
+			mask |= INPUT_BTN_UP | INPUT_BTN_DOWN | INPUT_BTN_LEFT | INPUT_BTN_RIGHT;
+		return (pad->hw_buttons_h[hw] & mask) != 0;
 	});
 
 	// While the game's own Wii controls are replacing the mappings, and we have them written down, the rows are what they

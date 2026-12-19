@@ -86,6 +86,7 @@ void JITCache::destroy() {
 	isInitialized = false;
 }
 
+#if VBA_JIT
 u32* JITCache::allocateJITMemory(size_t numBytes) {
 	numBytes = (numBytes + 31) & ~31;
 
@@ -319,3 +320,14 @@ void JITCache::invalidateSMCTarget(u32 targetEA) {
 
 	if (didPatch) PROFILER_INC(smcInvalidatePatched);
 }
+
+#else // !VBA_JIT
+
+// No JIT on this target: the cache is never initialized and nothing is ever compiled
+u32* JITCache::allocateJITMemory(size_t) { return nullptr; }
+void JITCache::rewindJITMemory(size_t) { }
+BasicBlock* JITCache::registerBlock(u32, u32, JITBlockFunc) { return nullptr; }
+void JITCache::flushCache() { }
+void JITCache::invalidateSMCTarget(u32) { }
+
+#endif // VBA_JIT

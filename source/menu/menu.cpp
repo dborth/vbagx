@@ -76,6 +76,9 @@
 #include "drivers/wut/WutInputDriver.h"
 #include "drivers/wut/WutUpscaleFilters.h"
 #endif
+#ifdef __SWITCH__
+#include "drivers/nx/NxUpscaleFilters.h"
+#endif
 
 #define THREAD_SLEEP 100
 
@@ -1743,7 +1746,7 @@ static int MenuGameSelection()
 			applyBrowserView(EmuSettings.browserView);
 		}
 
-		if(favoriteBtn.getState() == STATE::CLICKED)
+		if(favoriteBtn.getState() == STATE::CLICKED || ListFavoriteAltPressed())
 		{
 			favoriteBtn.resetState();
 
@@ -3786,7 +3789,7 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Hardware Softening is GameCube / Wii only
 #endif
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 	sprintf(options.name[i++], "Upscaling");
 #else
 	options.name[i++][0] = 0; // upscaling filters not available on this platform
@@ -3845,8 +3848,8 @@ static int MenuSettingsVideo()
 				EmuSettings.videoAspectRatioCorrection++;
 				if (EmuSettings.videoAspectRatioCorrection >= SCALING_LENGTH)
 					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
-				// disable Widescreen correction on Wii and Wii U - determined automatically
-				#if defined(HW_RVL) || defined(__WIIU__)
+				// disable Widescreen correction on Wii, Wii U and Switch - determined automatically
+				#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__)
 				if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
 					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
 				#endif
@@ -3862,7 +3865,7 @@ static int MenuSettingsVideo()
 					EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_OFF;
 				break;
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 			case 4:
 				EmuSettings.videoUpscalingFilter++;
 				if (EmuSettings.videoUpscalingFilter >= NUM_UPSCALE_FILTERS)
@@ -3926,7 +3929,7 @@ static int MenuSettingsVideo()
 			else if (EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
 				sprintf (options.value[1], "16:9 Correction");
 
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
 				sprintf (options.value[2], "N/A"); // Sharp Bilinear does its own filtering
 			else
@@ -3945,7 +3948,7 @@ static int MenuSettingsVideo()
 					sprintf (options.value[3], "Soft"); break;
 			}
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
 			sprintf (options.value[4], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
 			sprintf (options.value[5], "%s", EmuSettings.videoScanlines ? "On" : "Off");
@@ -4408,12 +4411,16 @@ static int currentLanguage = -1;
 static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 {
 	snprintf(filepath, size, "%s/%s", appPath, fontName);
-#ifdef __WIIU__
+#if defined(__WIIU__) || defined(__SWITCH__)
 	struct stat st;
 	if(appPath[0] != 0 && stat(filepath, &st) == 0)
 		return;
 
+#ifdef __SWITCH__
+	static const char * const folders[] = { APPFOLDER };
+#else
 	static const char * const folders[] = { "wiiu/apps/" APPFOLDER, APPFOLDER };
+#endif
 
 	for(const char * folder : folders)
 	{
@@ -4615,6 +4622,8 @@ static int MenuSettingsMenu()
 			options.name[1][0] = 0; // Wiimote
 			options.name[2][0] = 0; // Music
 			options.name[3][0] = 0; // Sound Effects
+			#elif defined(__SWITCH__)
+			options.name[1][0] = 0; // Wiimote: there are none
 			#endif
 
 			if (EmuSettings.wiimoteOrientation == WIIMOTE_ORIENTATION_HORIZONTAL)
