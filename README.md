@@ -104,7 +104,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 
 ### All Platforms: SD Card & Folder Layout
 
-However you load Visual Boy Advance GX, it looks for its files in a `vbagx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across both consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage)), but SD is the simplest starting point.
+However you load Visual Boy Advance GX, it looks for its files in a `vbagx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across all four consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage) and [Network Shares (SMB)](#network-shares-smb)), but SD is the simplest starting point and works identically on GameCube, Wii, Wii U, and Switch.
 
 Once you've placed the loader files for your console (below), also create these folders and drop your content in:
 
@@ -278,7 +278,7 @@ Quitting Visual Boy Advance GX from its own **Exit** button returns you to the H
 
 #### Storage
 
-The SD card and up to three USB drives (FAT32, exFAT and NTFS) are listed alongside any [network share](#network-shares-smb). A USB drive can be plugged in or removed while the app is running.
+The SD card and up to three USB drives (FAT32 and exFAT) are listed alongside any [network share](#network-shares-smb). A USB drive can be plugged in or removed while the app is running.
 
 ## Autoboot (Wii)
 
@@ -362,7 +362,7 @@ content/
 
 ## Initial Setup
 
-The first time you run Visual Boy Advance GX, it writes a new `settings.xml` next to the app (in `apps/vbagx/` on Wii, alongside `vbagx-gc.dol` on GameCube) to store your configuration. If you're upgrading from a previous version, the emulator may start with a message that your preferences have been reset — you'll need to set them again.
+The first time you run Visual Boy Advance GX, it writes a new `settings.xml` next to the app (in `apps/vbagx/` on Wii, `wiiu/apps/vbagx/` on Wii U, and `vbagx/` on the SD card root on GameCube and Switch) to store your configuration. If you're upgrading from a previous version, the emulator may start with a message that your preferences have been reset — you'll need to set them again.
 
 On launch, the emulator drops you into the [game list](#game-list). Navigate with the D-Pad, the Wiimote pointer, or the left stick (it moves the pointer), and select with the **A** button; press **B** to swap between controlling the list and controlling the buttons. Press **Home** at the main menu to exit — what exactly that does is configurable, see [Menu](#menu). Click the logo to see the credits.
 
