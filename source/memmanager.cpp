@@ -43,7 +43,7 @@ enum {
 	MEMORY_MODE_GBA
 };
 
-#ifdef HW_RVL
+#if defined(HW_RVL)
 // Mode 3: GBA Game
 struct GBAMemory {
     uint32_t jitArena[JIT_ARENA_SIZE / sizeof(uint32_t)];
@@ -53,7 +53,7 @@ struct GBAMemory {
 struct GBMemory {
 	uint8_t heapSpace[sizeof(struct GBAMemory)];
 } __attribute__((aligned(32)));
-#else
+#elif defined(HW_DOL)
 // Mode 3: GBA Game
 struct GBAMemory {
     uint8_t texturemem[TEXTUREMEM_SIZE];
@@ -68,8 +68,23 @@ struct GBMemory {
 	uint8_t texturemem[TEXTUREMEM_SIZE];
 	uint8_t heapSpace[sizeof(struct GBAMemory) - TEXTUREMEM_SIZE];
 } __attribute__((aligned(32)));
+#else
+// Wii U / Switch: one flat heap, so there are no memory modes and no overlay.
+// There is deliberately NO jitArena here: the only JIT code space on these targets is the OS codegen
+// region on Wii U, handed out by WutCodegenAcquire() (OSGetCodegenVirtAddrRange). Reserving a second
+// JIT_ARENA_SIZE (32 MB) of .bss next to it would be dead weight, and on Switch there is no JIT at all.
+// The block table / SMC maps only exist in builds that can run the JIT (VBA_JIT).
+struct GBAMemory {
+    uint8_t texturemem[TEXTUREMEM_SIZE];
+#if VBA_JIT
+    uint8_t blockTable[HASH_TABLE_SIZE * sizeof(BasicBlock)];
+    uint8_t smcPageFlags[SMC_MAP_SIZE];
+    uint8_t smcRegistry[SMC_MAP_SIZE * sizeof(void*)];
+#endif
+} __attribute__((aligned(32)));
 #endif
 
+#if defined(HW_RVL) || defined(HW_DOL)
 // Mode 1: Menu
 struct MenuMemory {
     BROWSERENTRY browserList[MAX_BROWSER_SIZE];
@@ -82,6 +97,11 @@ union CoreMemoryOverlay {
     struct GBMemory gb;
     struct GBAMemory gba;
 };
+#else
+struct CoreMemoryOverlay {
+    struct GBAMemory gba;
+};
+#endif
 
 #ifdef HW_RVL
 // The core overlay is not a C++ object: it is a block of MEM1 reserved by the linker (wii_mem.ld) that
@@ -111,7 +131,7 @@ static void AssetsRelocate()
 	memset(__jit_region_start, 0, __jit_region_end - __jit_region_start);
 }
 #else
-alignas(32) union CoreMemoryOverlay coreMem;
+alignas(32) static CoreMemoryOverlay coreMem;
 #endif
 uint8_t *romPtr;
 
