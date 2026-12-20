@@ -1113,9 +1113,11 @@ void systemUpdateSolarSensor()
 
 	// pointing the Gun Del Sol at the ground blocks the sun light,
 	// because sometimes you need the shade.
-	WiimoteMotion motion = GetWiimoteMotion();
+	// This is a Wiimote's pitch when it is pointed. A Switch controller's pitch is the angle it is tilted like a
+	// steering wheel (see GetControllerMotion), so it has no shade to give
+	ControllerMotion motion = GetControllerMotion();
 	float f = 1.0f;
-	if (motion.pitch > 0)
+	if (!motion.sideways && motion.pitch > 0)
 	{
 		f = 1.0f - (motion.pitch/85.0f);
 		if (f < 0)
