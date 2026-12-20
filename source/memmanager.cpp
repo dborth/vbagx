@@ -202,6 +202,11 @@ void InitJitWiiU() {
 }
 #endif
 
+bool JitIsSupported()
+{
+	return VBA_JIT != 0;
+}
+
 bool JitIsAvailable()
 {
 #if !VBA_JIT

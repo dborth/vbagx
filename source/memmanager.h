@@ -34,6 +34,7 @@ void InitJitWiiU();
 #endif
 
 // True if this platform can run the GBA JIT at all
+bool JitIsSupported();
 bool JitIsAvailable();
 
 // Clears EmuSettings.dynamicRecompilation if JIT is not available
