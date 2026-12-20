@@ -735,15 +735,22 @@ bool GetPointerInGame(unsigned short pad, float* u, float* v)
 {
 	if (!u || !v || !controller[pad]) return false;
 	const InputPadData& data = controller[pad]->getPadData();
-	if (!data.validPointer) return false;
+
+	// A finger on the touch screen points where it is, whether it taps or drags (the menu's pointer is hidden by a drag)
+	const TouchGesture& touch = controller[pad]->touch();
+	const bool touching = touch.active || touch.ended;
+	if (!touching && !data.validPointer) return false;
+	const float ptrX = touching ? touch.x : data.cursor_x;
+	const float ptrY = touching ? touch.y : data.cursor_y;
+	const bool ptrTouch = touching ? true : data.isTouch;
 
 	EmulatorVideoDriver* emuVideo = platform->getVideo()->getEmulatorVideo();
-	if (emuVideo && emuVideo->mapPointerToUnit(data.cursor_x, data.cursor_y, data.isTouch, u, v))
+	if (emuVideo && emuVideo->mapPointerToUnit(ptrX, ptrY, ptrTouch, u, v))
 		return true;
 
 	// assume the picture fills the whole canvas
-	float fx = data.cursor_x / (float)platform->getVideo()->getScreenWidth();
-	float fy = data.cursor_y / (float)platform->getVideo()->getScreenHeight();
+	float fx = ptrX / (float)platform->getVideo()->getScreenWidth();
+	float fy = ptrY / (float)platform->getVideo()->getScreenHeight();
 	*u = fx < 0.0f ? 0.0f : (fx > 1.0f ? 1.0f : fx);
 	*v = fy < 0.0f ? 0.0f : (fy > 1.0f ? 1.0f : fy);
 	return true;

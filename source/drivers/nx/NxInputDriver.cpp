@@ -156,7 +156,7 @@ static void ReadBattery(const PadState& pad, int channel, uint32_t hw, uint32_t&
 }
 
 NxInputDriver::NxInputDriver()
-	: motionHandle(), motionRunning(false), motionStyle(0), motionHandheld(false), motionKeepAlive(0), touchedPrev(false), touchReady(false)
+	: motionHandle(), motionRunning(false), motionStyle(0), motionHandheld(false), motionKeepAlive(0), lastTouchCount(0), touchReady(false)
 {
 	memset(pads, 0, sizeof(pads));
 	memset(vibHandles, 0, sizeof(vibHandles));
@@ -168,6 +168,9 @@ NxInputDriver::NxInputDriver()
 		vibLastOn[i] = false;
 		rumbleRequest[i] = continuousRumble[i] = false;
 		menuRumbleFrames[i] = menuRumbleGapFrames[i] = gameRumbleFrames[i] = continuousRumbleCount[i] = silenceFrames[i] = 0;
+		tapPending[i] = false;
+		tapFrames[i] = 0;
+		tapGapFrames[i] = 0;
 	}
 }
 
@@ -265,10 +268,23 @@ void NxInputDriver::setContinuousRumble(int channel, bool continuous) {
 	if (channel >= 0 && channel < kChannels) continuousRumble[channel] = continuous;
 }
 
+void NxInputDriver::pulse(int channel, Haptic kind, uint32_t) {
+	// Touch only ever happens on the console itself, which is channel 0's controller, so the source needs no routing here
+	if (kind == Haptic::Tap) {
+		if (channel >= 0 && channel < kChannels)
+			tapPending[channel] = true;
+	} else {
+		setRumble(channel, true);
+	}
+}
+
 void NxInputDriver::stopAllRumble() {
 	for (int i = 0; i < kChannels; i++) {
 		rumbleRequest[i] = continuousRumble[i] = false;
 		menuRumbleFrames[i] = menuRumbleGapFrames[i] = gameRumbleFrames[i] = continuousRumbleCount[i] = silenceFrames[i] = 0;
+		tapPending[i] = false;
+		tapFrames[i] = 0;
+		tapGapFrames[i] = 0;
 		vibLastOn[i] = true; // forces the stop to be sent even if we think it is already off
 		sendVibration(i, false, 0.0f);
 	}
@@ -387,16 +403,21 @@ void NxInputDriver::update() {
 	const float screenHeight = (float)platform->getVideo()->getScreenHeight();
 	const float deltaTime = platform->getVideo()->getDeltaTime();
 
-	// Touch is read once and belongs to channel 0
-	bool touching = false;
-	float touchX = 0.0f, touchY = 0.0f;
+	// Touch is read once and belongs to channel 0. Every contact goes to the tracker, which follows the first finger
+	TouchPoint touchPoint;
 	if (touchReady) {
 		HidTouchScreenState touch = {};
-		if (hidGetTouchScreenStates(&touch, 1) > 0 && touch.count > 0) {
-			touching = true;
-			touchX = clampf(touch.touches[0].x / kTouchWidth, 0.0f, 1.0f) * screenWidth;
-			touchY = clampf(touch.touches[0].y / kTouchHeight, 0.0f, 1.0f) * screenHeight;
+		if (hidGetTouchScreenStates(&touch, 1) > 0) {
+			lastTouchCount = 0;
+			for (s32 k = 0; k < touch.count && lastTouchCount < kMaxTouches; k++) {
+				TouchSample& s = lastTouches[lastTouchCount++];
+				s.id = (int32_t)touch.touches[k].finger_id;
+				TouchMapToCanvas((float)touch.touches[k].x, (float)touch.touches[k].y, kTouchWidth, kTouchHeight,
+					screenWidth, screenHeight, s.x, s.y);
+			}
 		}
+		// (a frame that brings no state at all repeats the last one, rather than lifting the finger)
+		touchPoint = touchTracker.update(lastTouches, lastTouchCount);
 	}
 
 	const bool wantMotion = motionKeepAlive > 0;
@@ -477,21 +498,11 @@ void NxInputDriver::update() {
 		}
 		stickDirs[i] = dirs;
 
-		// Touch belongs to channel 0 and stays out of the hardware profiles: it drives the UI like a pointer
-		// click (touch down, held and up synthesize the primary button) and is nothing a game can map
-		if (i == 0) {
-			if (touching) {
-				padData.validPointer = true;
-				padData.isTouch = true;
-				padData.cursor_x = touchX;
-				padData.cursor_y = touchY;
-				padData.buttons_h |= INPUT_BTN_A;
-				if (!touchedPrev)
-					padData.buttons_d |= INPUT_BTN_A;
-			} else if (touchedPrev) {
-				padData.buttons_r |= INPUT_BTN_A;
-			}
-			touchedPrev = touching;
+		// Touch belongs to channel 0 and stays out of the hardware profiles: the InputController turns it into taps and
+		// drags, and the pointer and the A button follow from that. A game cannot map it.
+		if (i == 0 && touchPoint.phase != TouchPhase::None) {
+			padData.touchCount = 1;
+			padData.touch[0] = touchPoint;
 		}
 
 		controller[i]->update(padData, deltaTime);
@@ -518,12 +529,32 @@ void NxInputDriver::update() {
 		if (gameRumbleFrames[i] > 0) gameRumbleFrames[i]--;
 		const bool gameWantRumble = gameRumbleFrames[i] > 0 || continuousRumble[i];
 
+		// A recognized touch tap: the lightest pulse, one frame, with its own short gap. It goes out next to the menu tick,
+		// which wins if both are due.
+		static constexpr int kTapOnFrames = 1;
+		static constexpr int kTapGapFrames = 3;
+		static constexpr float kTapAmplitude = 0.2f;
+
+		if (tapPending[i]) {
+			tapPending[i] = false;
+			if (tapFrames[i] == 0 && tapGapFrames[i] == 0)
+				tapFrames[i] = kTapOnFrames;
+		}
+
+		const bool tapWant = tapFrames[i] > 0;
+		if (tapFrames[i] > 0) {
+			tapFrames[i]--;
+			if (tapFrames[i] == 0) tapGapFrames[i] = kTapGapFrames;
+		} else if (tapGapFrames[i] > 0) {
+			tapGapFrames[i]--;
+		}
+
 		// A game's rumble can be asked for without end: the motor gets a short break after a long run
 		bool motorOn = false;
 		if (silenceFrames[i] > 0) {
 			silenceFrames[i]--;
 			continuousRumbleCount[i] = 0;
-		} else if ((menuWantRumble || gameWantRumble) && isRumbleEnabled()) {
+		} else if ((menuWantRumble || gameWantRumble || tapWant) && isRumbleEnabled()) {
 			if (++continuousRumbleCount[i] > 70) {
 				silenceFrames[i] = 5;
 				continuousRumbleCount[i] = 0;
@@ -535,7 +566,7 @@ void NxInputDriver::update() {
 		}
 
 		refreshVibrationDevices(i);
-		// A light tap for menu ticks, full strength for the game
-		sendVibration(i, motorOn, gameWantRumble ? 1.0f : 0.4f);
+		// A light tap for menu ticks, lighter still for a touch tap, full strength for the game
+		sendVibration(i, motorOn, gameWantRumble ? 1.0f : menuWantRumble ? 0.4f : kTapAmplitude);
 	}
 }

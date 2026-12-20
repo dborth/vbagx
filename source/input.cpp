@@ -604,9 +604,17 @@ static uint32_t DecodeJoy(unsigned short pad)
 	if (!controller[pad]) return 0;
 	const InputPadData& data = controller[pad]->getPadData();
 
-	CursorX = data.cursor_x;
-	CursorY = data.cursor_y;
-	CursorValid = data.validPointer;
+	// A finger on the touch screen points where it is, whether it taps or drags (the menu's pointer is hidden by a drag)
+	const TouchGesture& touch = controller[pad]->touch();
+	if (touch.active || touch.ended) {
+		CursorX = touch.x;
+		CursorY = touch.y;
+		CursorValid = true;
+	} else {
+		CursorX = data.cursor_x;
+		CursorY = data.cursor_y;
+		CursorValid = data.validPointer;
+	}
 
 	// check for games that should have special Wii controls
 	if (EmuSettings.wiiControls) {
