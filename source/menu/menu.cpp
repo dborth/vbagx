@@ -4000,7 +4000,9 @@ static int MenuSettingsEmulation()
 	int i = 0;
 
 	if (IsGBAGame()) {
-		optionMap[i] = SET_DYNAREC;   sprintf(options.name[i++], "Dynamic Recompilation");
+		if (JitIsSupported()) {
+			optionMap[i] = SET_DYNAREC; sprintf(options.name[i++], "Dynamic Recompilation");
+		}
 		optionMap[i] = SET_FRAMESKIP; sprintf(options.name[i++], "Frameskip");
 	} else {
 		optionMap[i] = SET_HW;        sprintf(options.name[i++], "Hardware");
@@ -4507,9 +4509,18 @@ static int MenuSettingsMenu()
 	options.name[i++][0] = 0; // Exit Action not available on this platform
 #endif
 
+#if defined(HW_DOL) || defined(__SWITCH__)
+	options.name[i++][0] = 0; // Wiimote Orientation: there are no Wiimotes on this platform
+#else
 	sprintf(options.name[i++], "Wiimote Orientation");
+#endif
+#ifdef HW_DOL
+	options.name[i++][0] = 0; // Music Volume: the GameCube has no menu music
+	options.name[i++][0] = 0; // Sound Effects Volume: nor sound effects
+#else
 	sprintf(options.name[i++], "Music Volume");
 	sprintf(options.name[i++], "Sound Effects Volume");
+#endif
 	sprintf(options.name[i++], "Rumble");
 	sprintf(options.name[i++], "Language");
 	sprintf(options.name[i++], "Preview Image");
@@ -4618,12 +4629,6 @@ static int MenuSettingsMenu()
 				sprintf (options.value[0], "Return to Loader");
 			else
 				sprintf (options.value[0], "Reboot");
-
-			options.name[1][0] = 0; // Wiimote
-			options.name[2][0] = 0; // Music
-			options.name[3][0] = 0; // Sound Effects
-			#elif defined(__SWITCH__)
-			options.name[1][0] = 0; // Wiimote: there are none
 			#endif
 
 			if (EmuSettings.wiimoteOrientation == WIIMOTE_ORIENTATION_HORIZONTAL)
