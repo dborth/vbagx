@@ -268,6 +268,7 @@ Up to four players can connect at once. The **controller status bar** in the men
 - **The touch screen** works in the menus like a pointer: tap to click, as with a mouse. It is not used in games.
 - **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con).
 - **Turbo Mode** is on the right stick; a single Joy-Con, which has no right stick, uses a click of its stick instead.
+- **Motion games** (Yoshi's Universal Gravitation, Kirby's Tilt 'n' Tumble, WarioWare: Twisted) use the controller's motion sensor, which is only switched on while such a game is playing. Hold a Pro Controller or Joy-Con (a pair, or a single one sideways) flat in front of you like an NES controller and tilt it like a steering wheel; in handheld mode, hold the console upright and tilt it as you would a Game Boy Advance. In Yoshi's Universal Gravitation the picture turns with you.
 - **Rumble** is a short tick in the menus, and the game's own rumble where a game has it; see [Menu](#menu).
 
 #### Pressing HOME, sleep and closing the software

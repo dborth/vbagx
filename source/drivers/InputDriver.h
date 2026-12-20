@@ -31,6 +31,11 @@ class InputDriver
 		virtual void ensureGameRumble(int channel, int frames) = 0;
 		virtual void setContinuousRumble(int channel, bool continuous) = 0;
 		
+		//! Called every frame (from the emulation loop) while the game being played reads a motion sensor. A driver
+		//! whose motion sensors cost power (the Switch's) runs them only while this keeps coming, and stops them
+		//! shortly after it stops. Drivers whose sensors are always on need not do anything
+		virtual void requestMotion() {}
+
 		void setRumbleEnabled(bool enabled) { rumbleEnabled = enabled; }
 		bool isRumbleEnabled() const { return rumbleEnabled && !rumbleHalted; }
 		void haltRumble() { rumbleHalted = true; stopAllRumble(); }

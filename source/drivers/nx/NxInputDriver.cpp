@@ -156,7 +156,7 @@ static void ReadBattery(const PadState& pad, int channel, uint32_t hw, uint32_t&
 }
 
 NxInputDriver::NxInputDriver()
-	: touchedPrev(false), touchReady(false)
+	: motionHandle(), motionRunning(false), motionStyle(0), motionHandheld(false), motionKeepAlive(0), touchedPrev(false), touchReady(false)
 {
 	memset(pads, 0, sizeof(pads));
 	memset(vibHandles, 0, sizeof(vibHandles));
@@ -190,6 +190,7 @@ void NxInputDriver::init() {
 
 void NxInputDriver::shutdown() {
 	stopAllRumble();
+	stopMotion();
 }
 
 // The vibration handles depend on which kind of controller is in use, so they are made
@@ -273,6 +274,114 @@ void NxInputDriver::stopAllRumble() {
 	}
 }
 
+
+// ---- Motion -------------------------------------------------------------------------------------------------
+//
+// The sensors report the accelerometer in G, with the reading at rest being +1 up. Their axes, for a Pro
+// Controller, a pair of Joy-Cons or the console in handheld mode, are those of the controller lying flat, face
+// up: x toward its front, y toward its left, z up out of its face (the Pro Controller's own frame, which the
+// system uses for all of them). A single Joy-Con is taken in that frame as held upright, so it is turned a quarter
+// as its stick is, to the sideways way it is played.
+//
+// What the games read is the same as a Wii Remote held sideways, flat, like an NES controller (x away from
+// the player, y to their left, z up), which is also how a Pro Controller or a pair of Joy-Con is held for these
+// games. Held that way, tilting like a steering wheel moves gravity between y and z. The console in handheld mode
+// is played with its screen upright instead, so what is up there is its top edge and "forward" is into the
+// screen. Each case below turns the sensor's axes into that Wii Remote frame, for INPUT_HW_* hw.
+static void MotionToWiimoteFrame(uint32_t hw, bool handheld, float x, float y, float z, float& gx, float& gy, float& gz) {
+	if (handheld) {
+		gx = -z; gy = y; gz = x;
+	} else if (hw == INPUT_HW_SWITCH_JOYCON_L) {
+		gx = -y; gy = x; gz = z;
+	} else if (hw == INPUT_HW_SWITCH_JOYCON_R) {
+		gx = y; gy = -x; gz = z;
+	} else {
+		gx = x; gy = y; gz = z;
+	}
+}
+
+void NxInputDriver::requestMotion() {
+	motionKeepAlive = 30; // half a second: long enough to ride over a hitch, short enough to stop soon after a game ends
+}
+
+bool NxInputDriver::startMotion(const PadState& pad) {
+	const bool handheld = padIsHandheld(&pad);
+	const u32 style = padGetStyleSet(&pad);
+
+	if (motionRunning && motionStyle == style && motionHandheld == handheld)
+		return true;
+
+	stopMotion();
+
+	HidNpadIdType id = HidNpadIdType_No1;
+	HidNpadStyleTag tag;
+	s32 count = 1;
+	s32 index = 0;
+
+	if (handheld) {
+		id = HidNpadIdType_Handheld;
+		tag = HidNpadStyleTag_NpadHandheld;
+	} else if (style & HidNpadStyleTag_NpadFullKey) {
+		tag = HidNpadStyleTag_NpadFullKey;
+	} else if (style & HidNpadStyleTag_NpadJoyDual) {
+		// One sensor per Joy-Con: the right one is read, both being held by the same player
+		tag = HidNpadStyleTag_NpadJoyDual;
+		count = 2;
+		index = 1;
+	} else if (style & HidNpadStyleTag_NpadJoyLeft) {
+		tag = HidNpadStyleTag_NpadJoyLeft;
+	} else if (style & HidNpadStyleTag_NpadJoyRight) {
+		tag = HidNpadStyleTag_NpadJoyRight;
+	} else {
+		return false;
+	}
+
+	HidSixAxisSensorHandle handles[2] = {};
+	if (R_FAILED(hidGetSixAxisSensorHandles(handles, count, id, tag)))
+		return false;
+	if (R_FAILED(hidStartSixAxisSensor(handles[index])))
+		return false;
+
+	motionHandle = handles[index];
+	motionStyle = style;
+	motionHandheld = handheld;
+	motionRunning = true;
+	return true;
+}
+
+void NxInputDriver::stopMotion() {
+	if (motionRunning)
+		hidStopSixAxisSensor(motionHandle);
+	motionRunning = false;
+	motionStyle = 0;
+	motionHandheld = false;
+}
+
+void NxInputDriver::readMotion(const PadState& pad, uint32_t hw, InputPadData& padData) {
+	if (!startMotion(pad))
+		return;
+
+	HidSixAxisSensorState state = {};
+	if (hidGetSixAxisSensorStates(motionHandle, &state, 1) < 1 || !(state.attributes & HidSixAxisSensorAttribute_IsConnected))
+		return;
+
+	const float x = state.acceleration.x, y = state.acceleration.y, z = state.acceleration.z;
+	if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z))
+		return;
+
+	float gx, gy, gz;
+	MotionToWiimoteFrame(hw, motionHandheld, x, y, z, gx, gy, gz);
+
+	// As a Wii Remote's orientation is worked out from its accelerometer: the angle gravity makes in the
+	// plane of two axes. Taking atan2 of both leaves it independent of how far the controller leans forward
+	const float toDegrees = 180.0f / 3.14159265f;
+	padData.hw_gforceX[hw] = gx;
+	padData.hw_gforceY[hw] = gy;
+	padData.hw_gforceZ[hw] = gz;
+	padData.hw_pitch[hw] = std::atan2(gy, gz) * toDegrees;
+	padData.hw_roll[hw] = std::atan2(gx, gz) * toDegrees;
+}
+
 void NxInputDriver::update() {
 	const float screenWidth = (float)platform->getVideo()->getScreenWidth();
 	const float screenHeight = (float)platform->getVideo()->getScreenHeight();
@@ -289,6 +398,9 @@ void NxInputDriver::update() {
 			touchY = clampf(touch.touches[0].y / kTouchHeight, 0.0f, 1.0f) * screenHeight;
 		}
 	}
+
+	const bool wantMotion = motionKeepAlive > 0;
+	if (wantMotion) motionKeepAlive--;
 
 	for (int i = 0; i < kChannels; i++) {
 		PadState& pad = pads[i];
@@ -327,6 +439,14 @@ void NxInputDriver::update() {
 				padData.hw_substickX[hw] = rx;
 				padData.hw_substickY[hw] = ry;
 			}
+
+			// Motion belongs to player 1, and is read only while a game is using it
+			if (i == 0) {
+				if (wantMotion) readMotion(pad, hw, padData);
+				else stopMotion();
+			}
+		} else if (i == 0) {
+			stopMotion();
 		}
 
 		controller[i]->setSideways(false);

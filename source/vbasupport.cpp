@@ -982,18 +982,26 @@ static int sensorWario = 0x6C0;
 static uint8_t sensorDarkness = 0xE8; // total darkness (including daylight on rainy days)
 bool CalibrateWario = false;
 
+// Frames since the game last read a motion sensor. A driver whose sensors cost power runs them only for a game
+// that reads them (InputDriver::requestMotion()); most games never do
+static const int SENSOR_IDLE_LIMIT = 120;
+static int sensorIdleFrames = SENSOR_IDLE_LIMIT;
+
 int systemGetSensorX()
 {
+	sensorIdleFrames = 0;
 	return sensorX;
 }
 
 int systemGetSensorY()
 {
+	sensorIdleFrames = 0;
 	return sensorY;
 }
 
 int systemGetSensorZ()
 {
+	sensorIdleFrames = 0;
 	if (CalibrateWario) return 0x6C0;
 	else return sensorWario;
 }
@@ -1003,25 +1011,44 @@ uint8_t systemGetSensorDarkness()
 	return sensorDarkness;
 }
 
-// First Wiimote's accelerometer state
-struct WiimoteMotion { float gforceX, gforceY, pitch, roll; };
+// The first controller's accelerometer state: a Wiimote's, or a Switch controller's. The Switch driver reports
+// its readings in the frame of a Wiimote held sideways and flat, whichever way the controller is held, so they
+// are read as a sideways Wiimote's whatever the game says
+struct ControllerMotion { float gforceX, gforceY, pitch, roll; bool sideways; };
 
-static WiimoteMotion GetWiimoteMotion()
+static ControllerMotion GetControllerMotion()
 {
-	WiimoteMotion m = { 0.0f, 0.0f, 0.0f, 0.0f };
+	ControllerMotion m = { 0.0f, 0.0f, 0.0f, 0.0f, false };
 
 	if (!controller[0])
 		return m;
 
 	const InputPadData& data = controller[0]->getPadData();
 
-	if (!data.hw_connected[INPUT_HW_WIIMOTE])
+	int hw = -1;
+	if (data.hw_connected[INPUT_HW_WIIMOTE])
+		hw = INPUT_HW_WIIMOTE;
+	else
+	{
+		static const int switchProfiles[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R };
+		for (int profile : switchProfiles)
+		{
+			if (data.hw_connected[profile])
+			{
+				hw = profile;
+				m.sideways = true;
+				break;
+			}
+		}
+	}
+
+	if (hw < 0)
 		return m;
 
-	m.gforceX = data.hw_gforceX[INPUT_HW_WIIMOTE];
-	m.gforceY = data.hw_gforceY[INPUT_HW_WIIMOTE];
-	m.pitch   = data.hw_pitch[INPUT_HW_WIIMOTE];
-	m.roll    = data.hw_roll[INPUT_HW_WIIMOTE];
+	m.gforceX = data.hw_gforceX[hw];
+	m.gforceY = data.hw_gforceY[hw];
+	m.pitch   = data.hw_pitch[hw];
+	m.roll    = data.hw_roll[hw];
 	return m;
 }
 
@@ -1104,12 +1131,19 @@ static inline float absf(float f) {
 
 void systemUpdateMotionSensor()
 {
-	WiimoteMotion data = GetWiimoteMotion();
+	ControllerMotion data = GetControllerMotion();
+
+	// Only a game that reads the sensors needs them running
+	if (sensorIdleFrames < SENSOR_IDLE_LIMIT)
+	{
+		sensorIdleFrames++;
+		platform->getInput()->requestMotion();
+	}
 	static float OldTiltAngle, OldAvg;
 	static bool WasFlat = false;
 	float DeltaAngle = 0;
 
-	if (TiltSideways)
+	if (TiltSideways || data.sideways)
 	{
 		sensorY = 2047+(data.gforceX*50);
 		sensorX = 2047+(data.gforceY*50);
@@ -1278,6 +1312,7 @@ static void gbApplyPerImagePreferences()
 }
 
 void ResetTiltAndCursor() {
+	sensorIdleFrames = SENSOR_IDLE_LIMIT;
 	TiltScreen = false;
 	TiltSideways = false;
 	CursorVisible = false;

@@ -79,6 +79,8 @@ struct InputPadData {
 	float    hw_substickX[INPUT_HW_MAX];
 	float    hw_substickY[INPUT_HW_MAX];
 
+	// Motion, per profile. A Switch controller's are in the frame of a Wii Remote held sideways and flat, whichever
+	// way the controller is held (see NxInputDriver.cpp), and only while a game is asking for them (InputDriver::requestMotion())
 	float    hw_gforceX[INPUT_HW_MAX];
 	float    hw_gforceY[INPUT_HW_MAX];
 	float    hw_gforceZ[INPUT_HW_MAX];

@@ -29,6 +29,7 @@ class NxInputDriver : public InputDriver {
 		void ensureGameRumble(int channel, int frames) override;
 		void setContinuousRumble(int channel, bool continuous) override;
 		void stopAllRumble() override;
+		void requestMotion() override;
 
 	private:
 		static const int kChannels = 4;
@@ -36,6 +37,9 @@ class NxInputDriver : public InputDriver {
 
 		void refreshVibrationDevices(int channel);
 		void sendVibration(int channel, bool on, float amplitude);
+		bool startMotion(const PadState& pad);
+		void stopMotion();
+		void readMotion(const PadState& pad, uint32_t hw, InputPadData& padData);
 
 		PadState pads[kChannels];
 		HidVibrationDeviceHandle vibHandles[kChannels][kMaxHandles];
@@ -53,6 +57,14 @@ class NxInputDriver : public InputDriver {
 		int silenceFrames[kChannels];         // frames left of the enforced break
 
 		uint32_t stickDirs[kChannels];        // a single Joy-Con's stick as direction buttons, last update
+
+		// Motion (player 1 only): the accelerometer of the controller in use, running only while a game asks for
+		// it (requestMotion()), since the sensors draw power
+		HidSixAxisSensorHandle motionHandle;
+		bool motionRunning;
+		u32 motionStyle;              //!< style set the sensor was started for
+		bool motionHandheld;
+		int motionKeepAlive;          //!< frames left before the sensor is stopped, renewed by requestMotion()
 
 		bool touchedPrev;
 		bool touchReady;
