@@ -84,6 +84,8 @@ namespace
 		}
 	}
 
+	// Flat-color draws take their color from colorIntensity, so the vertex
+	// color attribute is always solid white. Persistent so the pointer stays
 	// valid for the GPU-side copy ColorShader makes.
 	const uint8_t * WhiteVtxs()
 	{
@@ -240,6 +242,8 @@ EmulatorVideoDriver* WutVideoDriver::getEmulatorVideo()
 
 void WutVideoDriver::prepareFrame()
 {
+	// A new frame clears both targets below, so anything still queued from
+	// before this point would have been wiped by the clear anyway.
 	drawQueue.clear();
 	meshUsed = 0;
 	meshFlushed = 0;
@@ -463,6 +467,8 @@ void WutVideoDriver::replayDrawQueue() const
 		if(bound != BoundShader::Texture)
 		{
 			textureShader->setShaders();
+			// Uniform registers aren't guaranteed to hold their value across a
+			// shader switch (see Texture2DShader::clearBlur()).
 			textureShader->clearBlur();
 			bound = BoundShader::Texture;
 			meshBound = false;
@@ -682,7 +688,7 @@ void WutImageRenderer::fillTexture(void* texture, int width, int height, ImageRe
 
 bool WutImageRenderer::canReuseTexture(int allocWidth, int allocHeight, int width, int height) const
 {
-	return width == allocWidth && height == allocHeight;
+	return width == allocWidth && height == allocHeight; // Only an exact-size match is reusable
 }
 
 void WutImageRenderer::destroyTexture(void * texture)

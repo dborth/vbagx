@@ -551,6 +551,7 @@ void NxInputDriver::update() {
 
 		// A game's rumble can be asked for without end: the motor gets a short break after a long run
 		bool motorOn = false;
+		// Never drive the motor for more than ~70 consecutive frames; force a short rest first
 		if (silenceFrames[i] > 0) {
 			silenceFrames[i]--;
 			continuousRumbleCount[i] = 0;

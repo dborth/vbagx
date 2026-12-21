@@ -13,6 +13,10 @@
 #include "../InputDriver.h"
 #include "../InputData.h"
 
+//!GameCube InputDriver, and the base of WiiInputDriver: PAD (GameCube), the
+//!per-frame channel loop, merging the per-hardware state, and menu rumble.
+//!Consoles with more hardware (the Wii) derive from it and use the protected hooks.
+//!\ingroup grp_ogc
 class OgcInputDriver : public InputDriver
 {
 	public:
@@ -52,10 +56,10 @@ class OgcInputDriver : public InputDriver
 
 	private:
 		bool rumbleRequest[4];
-		int menuRumbleFrames[4];
+		int menuRumbleFrames[4];     // frames left in the current menu "tick" (0 = idle)
 		int menuRumbleGapFrames[4];  // enforced silent gap after a menu tick
 		int gameRumbleFrames[4];
-		bool continuousRumble[4];
-		int continuousRumbleCount[4];
-		int silenceFrames[4];
+		bool continuousRumble[4];    // setContinuousRumble() state
+		int continuousRumbleCount[4];	// consecutive frames the motor has been driven
+		int silenceFrames[4];        // frames left in the forced rest after a long continuous run
 };

@@ -29,6 +29,8 @@ class WutInputDriver : public InputDriver {
 		void setContinuousRumble(int channel, bool continuous) override;
 		void pulse(int channel, Haptic kind, uint32_t sourceHw = INPUT_HW_MAX) override;
 
+		//!Opens the Wii U system HOME-button overlay on demand. HOME itself is reported
+		//!to the app as INPUT_BTN_HOME and is not handled by the OS.
 		void openHomeButtonOverlay();
 
 	protected:
@@ -39,9 +41,9 @@ class WutInputDriver : public InputDriver {
 		int menuRumbleFrames[4];     // frames left in the current menu "tick" (0 = idle)
 		int menuRumbleGapFrames[4];  // frames left in the enforced silent gap after a tick
 		int gameRumbleFrames[4];
-		bool continuousRumble[4];
-		int continuousRumbleCount[4];
-		int silenceFrames[4];
+		bool continuousRumble[4];    // setContinuousRumble() state
+		int continuousRumbleCount[4];	// consecutive frames the motor has been driven
+		int silenceFrames[4];        // frames left in the forced rest after a long continuous run
 
 		bool tapPending[4];
 		uint32_t tapTargetHw[4];     // which device the pending tap is for (INPUT_HW_DRC: the GamePad only; INPUT_HW_MAX: all)

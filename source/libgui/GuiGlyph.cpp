@@ -6,6 +6,7 @@
 
 #include "Gui.h"
 
+//Copies at most size - 1 characters of src (which may be null) into dst, always null-terminated; longer text is cut
 static void CopyLetter(char * dst, size_t size, const char * src)
 {
 	size_t len = src ? strlen(src) : 0;
