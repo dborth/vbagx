@@ -399,8 +399,6 @@ void NxInputDriver::readMotion(const PadState& pad, uint32_t hw, InputPadData& p
 }
 
 void NxInputDriver::update() {
-	const float screenWidth = (float)platform->getVideo()->getScreenWidth();
-	const float screenHeight = (float)platform->getVideo()->getScreenHeight();
 	const float deltaTime = platform->getVideo()->getDeltaTime();
 
 	// Touch is read once and belongs to channel 0. Every contact goes to the tracker, which follows the first finger
@@ -413,7 +411,7 @@ void NxInputDriver::update() {
 				TouchSample& s = lastTouches[lastTouchCount++];
 				s.id = (int32_t)touch.touches[k].finger_id;
 				TouchMapToCanvas((float)touch.touches[k].x, (float)touch.touches[k].y, kTouchWidth, kTouchHeight,
-					screenWidth, screenHeight, s.x, s.y);
+					platform->getVideo()->getView(), s.x, s.y);
 			}
 		}
 		// (a frame that brings no state at all repeats the last one, rather than lifting the finger)

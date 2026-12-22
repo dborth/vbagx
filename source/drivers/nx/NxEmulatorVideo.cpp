@@ -248,15 +248,15 @@ void NxEmulatorVideo::resetVideo()
 	placement.w = w;
 	placement.h = h;
 
-	const float toCanvasX = (float)videoDriver->getScreenWidth() / targetW;
-	const float toCanvasY = (float)videoDriver->getScreenHeight() / targetH;
+	const ViewTransform& view = videoDriver->getView();
+	quadX = (placement.x - view.x) / view.scaleX;
+	quadY = (placement.y - view.y) / view.scaleY;
+	quadWidth = placement.w / view.scaleX;
+	quadHeight = placement.h / view.scaleY;
 
-	quadX      = x * toCanvasX;
-	quadY      = y * toCanvasY;
-	quadWidth  = w * toCanvasX;
-	quadHeight = h * toCanvasY;
-
-	gameScreenPng.width  = vwidth;
+	// Record where/how big the quad is so we can composite gameScreenPng
+	// back at the exact spot and size it was actually drawn at.
+	gameScreenPng.width = vwidth;
 	gameScreenPng.height = vheight;
 	gameScreenPng.scaleX = quadWidth  / (float)vwidth;
 	gameScreenPng.scaleY = quadHeight / (float)vheight;
@@ -267,8 +267,8 @@ void NxEmulatorVideo::resetVideo()
 /****************************************************************************
  * mapPointerToUnit
  *
- * The pointer is reported in UI-canvas coordinates, which span the whole
- * screen, so they are a fraction of the target, mapped through the game's
+ * The pointer is reported in UI-canvas coordinates. The canvas's place on the
+ * screen gives a screen position, which is mapped through the game's
  * placement on it.
  ***************************************************************************/
 bool NxEmulatorVideo::mapPointerToUnit(float canvasX, float canvasY, bool, float* u, float* v)
@@ -278,8 +278,9 @@ bool NxEmulatorVideo::mapPointerToUnit(float canvasX, float canvasY, bool, float
 	if(placement.w <= 0.0f || placement.h <= 0.0f) // resetVideo() hasn't run yet
 		return false;
 
-	const float px = (canvasX / (float)videoDriver->getScreenWidth())  * (float)videoDriver->getTargetWidth();
-	const float py = (canvasY / (float)videoDriver->getScreenHeight()) * (float)videoDriver->getTargetHeight();
+	const ViewTransform& view = videoDriver->getView();
+	const float px = view.x + canvasX * view.scaleX;
+	const float py = view.y + canvasY * view.scaleY;
 
 	const float fx = (px - placement.x) / placement.w;
 	const float fy = (py - placement.y) / placement.h;
@@ -345,12 +346,11 @@ void NxEmulatorVideo::drawGame()
 		// Turned in physical pixels, then mapped to the canvas. Drawn plain: the output filters are skipped
 		float corners[8];
 		TiltedCorners(placement.x, placement.y, placement.w, placement.h, TiltAngle, TILT_SCREEN_SCALE, corners);
-		const float toCanvasX = canvasWidth / (float)videoDriver->getTargetWidth();
-		const float toCanvasY = canvasHeight / (float)videoDriver->getTargetHeight();
+		const ViewTransform& view = videoDriver->getView();
 		for(int i = 0; i < 4; i++)
 		{
-			corners[i * 2 + 0] *= toCanvasX;
-			corners[i * 2 + 1] *= toCanvasY;
+			corners[i * 2 + 0] = (corners[i * 2 + 0] - view.x) / view.scaleX;
+			corners[i * 2 + 1] = (corners[i * 2 + 1] - view.y) / view.scaleY;
 		}
 		videoDriver->drawQuad(NxVideoDriver::Pipeline::Texture, texture, corners, PixelColor{ 255, 255, 255, 255 }, nullptr, EmuSettings.videoBilinearFilter);
 		return;
@@ -385,8 +385,7 @@ void NxEmulatorVideo::drawFpsOverlay()
 
 	const float targetW = (float)videoDriver->getTargetWidth();
 	const float targetH = (float)videoDriver->getTargetHeight();
-	const float toCanvasX = (float)videoDriver->getScreenWidth() / targetW;
-	const float toCanvasY = (float)videoDriver->getScreenHeight() / targetH;
+	const ViewTransform& view = videoDriver->getView();
 	const float s = targetH / HD_ASSET_LINES; // uniform: art keeps its shape on any target
 
 	// Native size of a glyph cell, in physical pixels
@@ -412,10 +411,10 @@ void NxEmulatorVideo::drawFpsOverlay()
 		const float u1 = (float)(texIdx + 1) / (float)fpsGlyphCells;
 		const float uvs[8] = { u0, 0.0f, u1, 0.0f, u1, 1.0f, u0, 1.0f };
 
-		const float x0 = penX * toCanvasX;
-		const float y0 = penY * toCanvasY;
-		const float x1 = (penX + glyphW) * toCanvasX;
-		const float y1 = (penY + glyphH) * toCanvasY;
+		const float x0 = (penX - view.x) / view.scaleX;
+		const float y0 = (penY - view.y) / view.scaleY;
+		const float x1 = ((penX + glyphW) - view.x) / view.scaleX;
+		const float y1 = ((penY + glyphH) - view.y) / view.scaleY;
 		const float corners[8] = { x0, y0, x1, y0, x1, y1, x0, y1 };
 
 		// Point sampled, for crisp pixel text
@@ -443,13 +442,11 @@ void NxEmulatorVideo::drawCursorOverlay()
 
 	// The position comes from the input driver in UI-canvas coordinates; the size is the
 	// HD art's own, in physical pixels
-	const float targetW = (float)videoDriver->getTargetWidth();
 	const float targetH = (float)videoDriver->getTargetHeight();
-	const float toCanvasX = (float)videoDriver->getScreenWidth() / targetW;
-	const float toCanvasY = (float)videoDriver->getScreenHeight() / targetH;
+	const ViewTransform& view = videoDriver->getView();
 	const float s = targetH / HD_ASSET_LINES;
-	const float halfW = (float)cursorTex->width * s * 0.5f * toCanvasX;
-	const float halfH = (float)cursorTex->height * s * 0.5f * toCanvasY;
+	const float halfW = (float)cursorTex->width * s * 0.5f / view.scaleX;
+	const float halfH = (float)cursorTex->height * s * 0.5f / view.scaleY;
 
 	const float cx = (float)CursorX;
 	const float cy = (float)CursorY;

@@ -258,13 +258,12 @@ void WutEmulatorVideo::resetVideo()
 
 	// The same placement in UI-canvas pixels (menu screenshot), from the TV's placement
 	const TargetPlacement& tv = placement[static_cast<int>(OutputTarget::TV)];
-	const float toCanvasX = (float)videoDriver->getScreenWidth()  / (float)videoDriver->getTargetWidth(OutputTarget::TV);
-	const float toCanvasY = (float)videoDriver->getScreenHeight() / (float)videoDriver->getTargetHeight(OutputTarget::TV);
+	const ViewTransform& view = videoDriver->getTargetView(OutputTarget::TV);
 
-	quadX      = tv.x * toCanvasX;
-	quadY      = tv.y * toCanvasY;
-	quadWidth  = tv.w * toCanvasX;
-	quadHeight = tv.h * toCanvasY;
+	quadX      = (tv.x - view.x) / view.scaleX;
+	quadY      = (tv.y - view.y) / view.scaleY;
+	quadWidth  = tv.w / view.scaleX;
+	quadHeight = tv.h / view.scaleY;
 
 	gameScreenPng.width  = vwidth;
 	gameScreenPng.height = vheight;
@@ -277,9 +276,9 @@ void WutEmulatorVideo::resetVideo()
 /****************************************************************************
  * mapPointerToUnit
  *
- * The pointer is reported in UI-canvas coordinates, which span the whole
- * screen on every output, so they are a fraction of the target the pointer is
- * on. That is mapped through that target's own placement (the TV and the
+ * The pointer is reported in UI-canvas coordinates. The canvas's place on the
+ * target the pointer is on gives a target position, which is mapped through
+ * that target's own game placement (the TV and the
  * GamePad are fitted independently, so they differ).
  ***************************************************************************/
 bool WutEmulatorVideo::mapPointerToUnit(float canvasX, float canvasY, bool onGamePad, float* u, float* v)
@@ -292,8 +291,9 @@ bool WutEmulatorVideo::mapPointerToUnit(float canvasX, float canvasY, bool onGam
 	if (p.w <= 0.0f || p.h <= 0.0f) // resetVideo() hasn't run yet
 		return false;
 
-	const float px = (canvasX / (float)videoDriver->getScreenWidth())  * (float)videoDriver->getTargetWidth(target);
-	const float py = (canvasY / (float)videoDriver->getScreenHeight()) * (float)videoDriver->getTargetHeight(target);
+	const ViewTransform& view = videoDriver->getTargetView(target);
+	const float px = view.x + canvasX * view.scaleX;
+	const float py = view.y + canvasY * view.scaleY;
 
 	const float fx = (px - p.x) / p.w;
 	const float fy = (py - p.y) / p.h;
@@ -647,10 +647,8 @@ void WutEmulatorVideo::drawCursorOverlay()
 	if (!cursorTex)
 		return;
 
-	// Position comes from the input driver in UI-canvas coordinates, so it is taken
-	// as a fraction of the screen; the size is the HD art's own, in physical pixels
-	const float u = (float)CursorX / (float)videoDriver->getScreenWidth();
-	const float v = (float)CursorY / (float)videoDriver->getScreenHeight();
+	// Position comes from the input driver in UI-canvas coordinates, so it is placed
+	// through each target's view; the size is the HD art's own, in physical pixels
 
 	float colorIntensity[4] = { 1.0f, 1.0f, 1.0f, 1.0f };
 	Texture2DShader* shader = Texture2DShader::instance();
@@ -662,8 +660,12 @@ void WutEmulatorVideo::drawCursorOverlay()
 		const float w = (float)cursorTex->surface.width  * s;
 		const float h = (float)cursorTex->surface.height * s;
 
+		const ViewTransform& view = videoDriver->getTargetView(target);
+		const float px = view.x + CursorX * view.scaleX;
+		const float py = view.y + CursorY * view.scaleY;
+
 		float offset[3], scale[3];
-		PixelRectToNdc(u * targetW - w * 0.5f, v * targetH - h * 0.5f, w, h, (int)targetW, (int)targetH, offset, scale);
+		PixelRectToNdc(px - w * 0.5f, py - h * 0.5f, w, h, (int)targetW, (int)targetH, offset, scale);
 
 		shader->setShaders();
 		shader->setAttributeBuffer();

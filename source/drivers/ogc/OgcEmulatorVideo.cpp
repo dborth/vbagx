@@ -312,9 +312,11 @@ void OgcEmulatorVideo::drawCursor()
 	GX_LoadTexObj(&cursorObj, GX_TEXMAP0);
 
 	// --- 5. MATH & POSITIONING ---
-	// Map the 0-640 / 0-480 IR coordinates into the -320 to 320 ortho space
-	f32 cX = (f32)CursorX - 320.0f;
-	f32 cY = 240.0f - (f32)CursorY;
+	// Map the canvas coordinates of the pointer into the -320 to 320 ortho space,
+	// which spans the whole screen
+	const ViewTransform& cursorView = videoDriver->getView();
+	f32 cX = (cursorView.x + CursorX * cursorView.scaleX) * 640.0f / cursorView.targetWidth - 320.0f;
+	f32 cY = 240.0f - (cursorView.y + CursorY * cursorView.scaleY) * 480.0f / cursorView.targetHeight;
 
 	Mtx m, mv;
 	guMtxIdentity(m);
@@ -614,9 +616,13 @@ void OgcEmulatorVideo::recalculateScaling()
 	float physCenterX    = efbCenterX * efb_to_vi_x;
 	float physCenterY    = efbCenterY * efb_to_vi_y;
 
-	// 4. Map Physical TV pixels back to the Menu's logical 640x480 rendering space
-	float vi_to_menu_x = (float)videoDriver->getScreenWidth() / (float)menu_vmode->viWidth;
-	float vi_to_menu_y = (float)videoDriver->getScreenHeight() / (float)menu_vmode->viHeight;
+	// 4. Map Physical TV pixels back to the Menu's logical canvas. These are the canvas units the
+	// whole frame buffer spans, which on the Wii at 16:9 is a little less than the canvas width
+	const ViewTransform& menuView = videoDriver->getView();
+	const float fullWidth  = menuView.targetWidth / menuView.scaleX;
+	const float fullHeight = menuView.targetHeight / menuView.scaleY;
+	float vi_to_menu_x = fullWidth / (float)menu_vmode->viWidth;
+	float vi_to_menu_y = fullHeight / (float)menu_vmode->viHeight;
 
 	float targetWidth   = physGameWidth * vi_to_menu_x;
 	float targetHeight  = physGameHeight * vi_to_menu_y;
@@ -630,14 +636,14 @@ void OgcEmulatorVideo::recalculateScaling()
 	gameScreenPng.scaleY = targetHeight / (float)gameScreenPng.height;
 
 	// X/Y offsets are calculated dynamically from the 320/240 true center point
-	gameScreenPng.xoffset = targetCenterX - (videoDriver->getScreenWidth() / 2.0f);
-	gameScreenPng.yoffset = targetCenterY - (videoDriver->getScreenHeight() / 2.0f);
+	gameScreenPng.xoffset = targetCenterX - (fullWidth / 2.0f);
+	gameScreenPng.yoffset = targetCenterY - (fullHeight / 2.0f);
 
 	// The game quad's rect on the canvas, for mapping the pointer to the picture
 	frameW = targetWidth;
 	frameH = targetHeight;
-	frameX = targetCenterX - targetWidth  * 0.5f;
-	frameY = targetCenterY - targetHeight * 0.5f;
+	frameX = videoDriver->getScreenWidth() * 0.5f + gameScreenPng.xoffset - targetWidth  * 0.5f;
+	frameY = videoDriver->getScreenHeight() * 0.5f + gameScreenPng.yoffset - targetHeight * 0.5f;
 
 	updateScaling = 0;
 }

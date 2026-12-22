@@ -24,6 +24,7 @@
 #include "gameinput.h"
 #include "libgui/Gui.h"
 #include "vbasupport.h"
+#include "drivers/Platform.h"
 
 #include "vba/gba/GBA.h"
 #include "vba/gba/bios.h"
@@ -839,7 +840,7 @@ uint32_t MinishCapInput(unsigned short pad)
 	static int OldCursorCol = 0xFF;
 	CursorVisible = ((Subscreen != 0 && Subscreen != 0x64) || LoadMenu == 2);
 	if (CursorVisible) {
-		cx = (CursorX * 240) / 640;
+		cx = (CursorX * 240) / platform->getVideo()->getScreenWidth();
 		cy = (CursorY * 160) / 480;
 	} else {
 		cx = -1;

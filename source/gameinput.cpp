@@ -766,7 +766,7 @@ uint32_t HarryPotter5Input(unsigned short pad) {
 	int cy = 0;
 	uint8_t WandOut = CPUReadByte(0x200e0dd);
 	if (WandOut && CursorValid) {
-		cx = (CursorX * 268)/640;
+		cx = (CursorX * 268)/platform->getVideo()->getScreenWidth();
 		cy = (CursorY * 187)/480;
 		if (cx<0x14) cx=0x14;
 		else if (cx>0xf8) cx=0xf8;
@@ -949,9 +949,9 @@ uint32_t MohUndergroundInput(unsigned short pad) {
 		// Cursor controls left and right for turning
 		CursorVisible = true;
 		if (CursorValid) {
-			if (CursorX < 320 - 40)
+			if (CursorX < platform->getVideo()->getScreenWidth() / 2 - 40)
 			J |= VBA_LEFT;
-			else if (CursorX> 320 + 40)
+			else if (CursorX > platform->getVideo()->getScreenWidth() / 2 + 40)
 			J |= VBA_RIGHT;
 		}
 		// Crouch
