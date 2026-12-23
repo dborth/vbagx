@@ -2,7 +2,7 @@
 
 [github.com/dborth/vbagx](https://github.com/dborth/vbagx) — GPL licensed
 
-Visual Boy Advance GX is a Game Boy / Game Boy Color / Game Boy Advance emulator for the **Nintendo GameCube**, **Wii**, **Wii U**, and **Switch**, built on [VBA-M](https://github.com/visualboyadvance-m/visualboyadvance-m) and the shared [`libgui`](https://github.com/dborth/libgui) UI/driver framework.
+Visual Boy Advance GX is a Game Boy / Game Boy Color / Game Boy Advance emulator for the **Nintendo GameCube**, **Wii**, **Wii U**, and **Switch**, plus a native **Linux** build for SteamOS and the desktop, built on [VBA-M](https://github.com/visualboyadvance-m/visualboyadvance-m) and the shared [`libgui`](https://github.com/dborth/libgui) UI/driver framework.
 
 Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your console needs to be set up to run unsigned code first. If you haven't done that yet, jump to **[Installation](#installation)** below; it links to a step-by-step guide for whichever console you have.
 
@@ -16,6 +16,7 @@ Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your conso
   - [GameCube](#gamecube)
   - [Wii U](#wii-u)
   - [Switch](#switch)
+  - [Linux (SteamOS)](#linux-steamos)
 - [Autoboot (Wii)](#autoboot-wii)
 - [A Game in Its Own App (Wii U)](#a-game-in-its-own-app-wii-u)
 - [Initial Setup](#initial-setup)
@@ -60,6 +61,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 | GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-gamecube]       |
 | Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wiiu]           |
 | Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-switch]         |
+| Linux (SteamOS)             | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-linux]          |
 
 [Actions]: https://github.com/dborth/vbagx/actions/workflows/build.yml
 [Build]: https://github.com/dborth/vbagx/actions/workflows/build.yml/badge.svg
@@ -68,6 +70,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 [vbagx-gamecube]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-GameCube.zip
 [vbagx-wiiu]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-WiiU.zip
 [vbagx-switch]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Switch.zip
+[vbagx-linux]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Linux.zip
 
 > The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via VC-style injection for GamePad support. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
@@ -281,6 +284,36 @@ Quitting Visual Boy Advance GX from its own **Exit** button returns you to the H
 
 The SD card and up to three USB drives (FAT32 and exFAT) are listed alongside any [network share](#network-shares-smb). A USB drive can be plugged in or removed while the app is running.
 
+---
+
+### Linux (SteamOS)
+
+The Linux build runs on SteamOS and on any Linux desktop with Vulkan. It starts fullscreen at the desktop's resolution, or in a 1280x720 window if `LIBGUI_WINDOWED=1` is set, and **F11** switches between the two.
+
+1. Download the Linux build (`VisualBoyAdvanceGX-Linux.zip` above). It is for 64-bit x86 (x86_64) systems with glibc 2.38 or newer.
+2. Extract it to a folder of your choice. Keep the `lib/` folder next to `vbagx-linux`: it holds the libraries your system may not have (SDL3, Tremor and mxml).
+3. Run `./vbagx-linux`. If your unzip tool dropped the permission to run it, first use `chmod +x vbagx-linux`.
+
+- **Starting a game.** `vbagx-linux` opens the game list. `vbagx-linux /path/to/game.gba` starts straight into that game; it must be in your home folder or on a removable drive. In Steam, add `vbagx-linux` as a non-Steam game and put the path in its launch options.
+- **Files.** Settings are in `~/.config/vbagx/`. Put your ROMs in `~/Games/GBA/`. Everything else is in `~/.local/share/vbagx/`: `saves/`, `cheats/`, `screenshots/`, `covers/`, `artwork/` and `borders/`. `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured when they point inside your home folder. ROMs can also be kept anywhere else in your home folder: browse to them, and the folder is remembered. A removable drive (an SD card or USB drive the system has mounted under `/run/media` or `/media`) is listed as a storage device, up to three at a time, and is read for games and saves like the SD card is, using a `vbagx/` folder at its root (ROMs in `vbagx/roms/`). Snapshots are interchangeable with the other versions.
+- **Controllers.** Any gamepad SDL knows works, including the Steam Input virtual gamepad. A gamepad has its own button mappings (**Gamepad**); the defaults put B on the left face button, A on the bottom one, L and R on the shoulder buttons, Select on Back and Start on Start. SDL names the face buttons by position, so the bottom button is A on every pad. Push the right stick right to fast forward. The in-game menu opens with **right stick left**, **L + R + Start**, or the **Guide** button where the system lets the game have it. Games with tilt sensors use the pad's motion sensor where it has one.
+- **Keyboard and mouse.** Arrows move, **Z** is B, **X** is A, **Q** and **E** are L and R, **Shift** is Select, **Tab** is Start, and **C** fast forwards. In the menus **Enter** is A and **Esc** (or **Backspace**) is B. In a game, **Esc** opens the in-game menu, and pressing it again there returns to the game. **F1** is the Home button. The mouse points.
+- **Touch screen.** Works in the menus and in games that are played with a pointer, as on the Wii U and Switch.
+- **Video.** The **ScaleFX** and **Sharp Bilinear** upscalers and scanlines run on the GPU through Vulkan, as on the Wii U and Switch.
+- **Network shares** are not built in: mount the share with your desktop or `/etc/fstab` and open it from your home folder.
+
+<a name="building-linux"></a>
+#### Building (Linux)
+
+You need a C/C++ compiler, `make`, `pkg-config`, `glslangValidator`, `msgfmt`, and the development files of **SDL3 (3.2 or newer)**, FreeType, libpng, zlib, mxml (3.x) and Tremor (`libvorbisidec`) with libogg. On Ubuntu and Debian:
+
+```sh
+sudo apt install build-essential pkg-config glslang-tools gettext libfreetype-dev libpng-dev zlib1g-dev \
+                 libmxml-dev libvorbisidec-dev libogg-dev
+```
+
+If your distribution has no SDL3 package, build it from source (`git clone --branch release-3.4.22 https://github.com/libsdl-org/SDL.git`, then `cmake`, `cmake --build` and `cmake --install`). SDL needs development packages of its own, such as those for X11 and Wayland: see [SDL's Linux notes](https://github.com/libsdl-org/SDL/blob/main/docs/README-linux.md). Then run `make -f Makefile.linux`, which makes `vbagx-linux` in the project folder.
+
 ## Autoboot (Wii)
 
 Visual Boy Advance GX can start straight into a game, with no game list. The game is passed to the app as two launch arguments, from the Homebrew Channel or from WiiFlow:
@@ -393,10 +426,10 @@ In addition to the controls you configure, these always apply:
 | Setting | Options |
 |---|---|
 | **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
-| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii, Wii U and Switch) |
+| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii, Wii U, Switch and Linux) |
 | **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U or Switch upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
-| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U and Switch: None, ScaleFX, Sharp Bilinear |
+| **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U, Switch and Linux: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
 | **GBA / GB Screen Zoom** | Horizontal and vertical zoom, kept separately for GBA and GB/GBC |
 | **GBA / GB Fixed Pixel Ratio** | Disabled, 1x, 2x, or 3x — overrides zoom and aspect ratio for a crisp integer-scaled image |
@@ -578,7 +611,7 @@ Spaces and hyphens inside a code are ignored, and hex digits are case-insensitiv
 
 Visual Boy Advance GX includes a dynamic recompiler (JIT) for GBA games, built entirely from scratch for VBA-GX. Rather than interpreting GBA code one instruction at a time, it translates hot game code directly into native Broadway/Gekko CPU instructions, while carefully preserving the timing accuracy of the original interpreter core. The result is a major speed boost with excellent compatibility — even demanding GBA titles run with plenty of headroom above a full, locked 60fps, rather than merely scraping by.
 
-The recompiler generates PowerPC code, so it belongs to the GameCube, Wii and Wii U builds; the Switch build runs the interpreter core.
+The recompiler generates PowerPC code, so it belongs to the GameCube, Wii and Wii U builds; the Switch and Linux builds run the interpreter core.
 
 Turn it on or off from **Settings → Emulation → GBA Dynamic Recompilation**. On Wii it's on solid ground and safe to leave on by default. On GameCube it's newer, made possible by the ARAM/SD hybrid ROM pager, and is offered as an option rather than the default while it gets more mileage across a wider range of games and ROM sizes.
 

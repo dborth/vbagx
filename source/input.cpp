@@ -210,6 +210,39 @@ void ResetControls(int wiiCtrl)
 		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_TRIGGER_L;
 		btnmap[INPUT_HW_SWITCH_JOYCON_R][i++] = INPUT_BTN_X;
 	}
+
+	/*** SDL gamepad Padmap (Linux). The face buttons keep the positions the Switch Pro's have: B on the left
+	     button, A on the bottom one. SDL names them by position, so left is X and bottom is A ***/
+	if(wiiCtrl == INPUT_HW_GAMEPAD || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_X;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_A;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_MINUS;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_PLUS;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_GAMEPAD][i++] = INPUT_TRIGGER_R;
+	}
+
+	/*** Keyboard Padmap (Linux): Z is B, X is A, Shift Select, Tab Start, Q and E the shoulder buttons ***/
+	if(wiiCtrl == INPUT_HW_KEYBOARD || wiiCtrl == -1)
+	{
+		i=0;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_ZL;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_X;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_MINUS;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_PLUS;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_UP;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_DOWN;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_LEFT;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_BTN_RIGHT;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_L;
+		btnmap[INPUT_HW_KEYBOARD][i++] = INPUT_TRIGGER_R;
+	}
 }
 
 void systemPossibleCartridgeRumble(bool rumbleOn) {
@@ -237,6 +270,18 @@ uint32_t MappedButtons(int hw, uint32_t held)
 	return J;
 }
 
+//! SDL names a gamepad's face buttons by position, Xbox style. The per-game handlers are written for the
+//! Nintendo layout of the Classic Controller, so give them the button that is in the same place
+uint32_t NintendoLayout(uint32_t buttons)
+{
+	uint32_t out = buttons & ~(INPUT_BTN_A | INPUT_BTN_B | INPUT_BTN_X | INPUT_BTN_Y);
+	if (buttons & INPUT_BTN_A) out |= INPUT_BTN_B; // bottom
+	if (buttons & INPUT_BTN_B) out |= INPUT_BTN_A; // right
+	if (buttons & INPUT_BTN_X) out |= INPUT_BTN_Y; // left
+	if (buttons & INPUT_BTN_Y) out |= INPUT_BTN_X; // top
+	return out;
+}
+
 uint32_t ClassicStyleHeld(const InputPadData& data)
 {
 	uint32_t held = 0;
@@ -245,6 +290,7 @@ uint32_t ClassicStyleHeld(const InputPadData& data)
 	if (data.hw_connected[INPUT_HW_DRC]) held |= data.hw_buttons_h[INPUT_HW_DRC];
 	if (data.hw_connected[INPUT_HW_SWITCH_PRO]) held |= data.hw_buttons_h[INPUT_HW_SWITCH_PRO];
 	if (data.hw_connected[INPUT_HW_SWITCH_JOYCONS]) held |= data.hw_buttons_h[INPUT_HW_SWITCH_JOYCONS];
+	if (data.hw_connected[INPUT_HW_GAMEPAD]) held |= NintendoLayout(data.hw_buttons_h[INPUT_HW_GAMEPAD]);
 	return held;
 }
 
@@ -328,8 +374,9 @@ uint32_t GameButtonsHeld(const InputPadData& data)
 	{
 		if (!data.hw_connected[hw]) continue;
 		uint32_t buttons = data.hw_buttons_h[hw];
+		if (hw == INPUT_HW_GAMEPAD) buttons = NintendoLayout(buttons);
 
-		if (hw == INPUT_HW_CLASSIC || hw == INPUT_HW_WUPC || hw == INPUT_HW_DRC ||
+		if (hw == INPUT_HW_GAMEPAD || hw == INPUT_HW_CLASSIC || hw == INPUT_HW_WUPC || hw == INPUT_HW_DRC ||
 			hw == INPUT_HW_SWITCH_PRO || hw == INPUT_HW_SWITCH_JOYCONS)
 		{
 			const uint32_t a = buttons & INPUT_BTN_A;
@@ -616,11 +663,24 @@ static uint32_t DecodeJoy(unsigned short pad)
 		CursorValid = data.validPointer;
 	}
 
+	// The keyboard can't stand in for a right stick, so it has its own fast forward key: C
+	const bool keyboard = data.hw_connected[INPUT_HW_KEYBOARD];
+	const bool keyboardTurbo = keyboard && EmuSettings.turboModeEnabled &&
+		(data.hw_buttons_h[INPUT_HW_KEYBOARD] & INPUT_TRIGGER_ZR);
+
 	// check for games that should have special Wii controls
 	if (EmuSettings.wiiControls) {
 		const GameInputFn gameInput = CurrentGameInput();
 		if (gameInput)
-			return gameInput(pad);
+		{
+			// The handlers know nothing of the keyboard, which keeps its Button Mappings beside them
+			uint32_t J = gameInput(pad);
+			if (keyboard)
+				J |= MappedButtons(INPUT_HW_KEYBOARD, data.hw_buttons_h[INPUT_HW_KEYBOARD]);
+			if (keyboardTurbo)
+				J |= VBA_SPEED;
+			return J;
+		}
 	}
 
 	// Get baseline movement (translates unified Analog Sticks to VBA directions)
@@ -638,6 +698,8 @@ static uint32_t DecodeJoy(unsigned short pad)
 			J |= VBA_SPEED;
 		}
 	}
+	if (keyboardTurbo)
+		J |= VBA_SPEED;
 
 	// Evaluate Standard Buttons
 	for (int i = 0; i < 10; ++i)
@@ -672,6 +734,9 @@ bool isMenuRequested()
 
 		bool rightStickLeft = (pad.substickX < -0.55f);
 		bool homePressed = (pad.buttons_h & INPUT_BTN_HOME);
+		// The keyboard can't make the gamepad combinations, so it has a menu key of its own: Esc (and F1, as Home)
+		if (pad.hw_connected[INPUT_HW_KEYBOARD] && (pad.hw_buttons_h[INPUT_HW_KEYBOARD] & INPUT_BTN_ESCAPE))
+			homePressed = true;
 		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) &&
 							   (pad.buttons_h & INPUT_TRIGGER_R) &&
 							   (pad.buttons_h & INPUT_BTN_PLUS);

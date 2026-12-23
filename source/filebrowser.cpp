@@ -106,8 +106,6 @@ static int ScanForLoadDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENG
 	char fullPath[MAXPATHLEN];
 	int firstConnectedDevice = DEVICE_AUTO;
 
-	GetDefaultFolderPath(defaultFolderPath, loadFolder[LOADFOLDER_ROMS].name);
-
 	int numLoadDevices;
 	const int * loadDevices = platform->getFileSystem()->getValidLoadDevices(numLoadDevices);
 
@@ -127,6 +125,7 @@ static int ScanForLoadDevice(bool tried[DEVICE_LENGTH], bool mounted[DEVICE_LENG
 		if (firstConnectedDevice == DEVICE_AUTO)
 			firstConnectedDevice = id;
 
+		GetDefaultRomFolder(defaultFolderPath, id);
 		if (MakeFilePathForFolderPath(fullPath, id, defaultFolderPath) && DirExists(fullPath))
 			return id;
 	}
@@ -202,6 +201,7 @@ void AutoDetectDevices()
 	if (!haveSave)
 		EmuSettings.saveDevice = ScanForSaveDevice(tried, mounted);
 
+	UpdateDefaultRomFolder();
 	CancelAction();
 }
 
@@ -354,6 +354,42 @@ int UpdateDirName()
 
 void GetDefaultFolderPath(char *folderPath, const char *folderName) {
     sprintf(folderPath, "%s/%s", APPFOLDER, folderName);
+}
+
+// ROMs are the user's own files, so in the home folder they are somewhere easy to see rather than
+// with the app's data
+#define HOME_ROM_FOLDER "Games/GBA"
+
+void GetDefaultRomFolder(char *folderPath, int device) {
+	if(device == DEVICE_AUTO)
+		device = platform->getFileSystem()->getAppDevice();
+
+	if(device == DEVICE_HOME_DIR)
+		strcpy(folderPath, HOME_ROM_FOLDER);
+	else
+		GetDefaultFolderPath(folderPath, loadFolder[LOADFOLDER_ROMS].name);
+}
+
+void UpdateDefaultRomFolder() {
+	if(EmuSettings.loadDevice <= DEVICE_AUTO)
+		return;
+
+	// the browser saves the folder with a trailing '/'
+	char current[MAXPATHLEN];
+	CopyString(current, sizeof(current), EmuSettings.loadFolder);
+	size_t len = strlen(current);
+	if(len > 0 && current[len-1] == '/')
+		current[len-1] = 0;
+
+	char removableDefault[MAXPATHLEN];
+	GetDefaultFolderPath(removableDefault, loadFolder[LOADFOLDER_ROMS].name);
+	if(strcmp(current, HOME_ROM_FOLDER) != 0 && strcmp(current, removableDefault) != 0)
+		return;
+
+	// a folder that is really there is kept
+	char fullPath[MAXPATHLEN];
+	if(!MakeFilePathForFolderPath(fullPath, EmuSettings.loadDevice, current) || !DirExists(fullPath))
+		GetDefaultRomFolder(EmuSettings.loadFolder, EmuSettings.loadDevice);
 }
 
 bool MakeFilePathForFolderPath(char *fullPath, int device, const char *folder) {
@@ -748,6 +784,7 @@ static int DeviceIcon(int deviceId)
 {
 	switch(deviceId)
 	{
+		case DEVICE_HOME_DIR: return ICON_HOME_FOLDER;
 		case DEVICE_SD:
 		case DEVICE_SD_SLOTA:
 		case DEVICE_SD_SLOTB:
@@ -907,19 +944,11 @@ bool AutoloadGame(char* filepath, char* filename) {
 	ResetBrowser();
 
 	selectLoadedFile = 1;
-	char *colon = strrchr(filepath, ':');
-	if (!colon) {
+	const char * folder = StripDevice(filepath);
+	if (!folder) {
 		return false;
 	}
-
-	size_t colon_offset = (size_t)(colon - filepath);
-	size_t total_len = strlen(filepath);
-	if (colon_offset + 2 > total_len) {
-		return false;
-	}
-
-	const char *dirPtr = colon + 2;
-	snprintf(EmuSettings.loadFolder, sizeof(EmuSettings.loadFolder), "%s", dirPtr);
+	snprintf(EmuSettings.loadFolder, sizeof(EmuSettings.loadFolder), "%s", folder);
 
 	OpenGameList();
 

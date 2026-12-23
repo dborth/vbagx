@@ -203,6 +203,10 @@ class ControllerStatus
 				else if(pad.hw_connected[INPUT_HW_NUNCHUK]) kind = NUNCHUK;
 				else if(pad.hw_connected[INPUT_HW_WIIMOTE]) kind = WIIMOTE;
 				else if(pad.hw_connected[INPUT_HW_GAMECUBE]) kind = GAMECUBE;
+#ifdef __linux__
+				// Any SDL gamepad has the Pro Controller's look. The keyboard has no badge
+				else if(pad.hw_connected[INPUT_HW_GAMEPAD]) kind = PRO;
+#endif
 
 				// Every Wiimote-based controller reports the battery of the Wiimote it rides on
 				bool hasBattery = (kind == WIIMOTE || kind == NUNCHUK || kind == CLASSIC || kind == PRO);
@@ -216,6 +220,15 @@ class ControllerStatus
 					batteryHw = (kind == SWITCH_PRO) ? INPUT_HW_SWITCH_PRO : (kind == JOYCONS) ? INPUT_HW_SWITCH_JOYCONS :
 						(kind == JOYCON_L) ? INPUT_HW_SWITCH_JOYCON_L : INPUT_HW_SWITCH_JOYCON_R;
 					charging = pad.hw_charging[batteryHw];
+				}
+#endif
+#ifdef __linux__
+				if(pad.hw_connected[INPUT_HW_GAMEPAD] && kind == PRO)
+				{
+					// SDL says nothing about the battery of a wired pad: level 0 with no charge is no information
+					batteryHw = INPUT_HW_GAMEPAD;
+					charging = pad.hw_charging[batteryHw];
+					hasBattery = pad.hw_battery_level[batteryHw] > 0 || charging;
 				}
 #endif
 				apply(*badge[b++], kind, hasBattery ? Segments(pad.hw_battery_level[batteryHw]) : -1, charging);

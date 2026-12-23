@@ -28,6 +28,7 @@
 
 #include "vba/gba/Globals.h"
 #include "vba/gba/Sound.h"
+#include <limits.h>
 #include "vba/gba/JIT.h"
 
 #if defined(HW_RVL) || defined(HW_DOL)
@@ -50,6 +51,9 @@ static WutPlatform platformInstance;
 #elif __SWITCH__
 #include "drivers/nx/NxPlatform.h"
 static NxPlatform platformInstance;
+#elif defined(__linux__)
+#include "drivers/sdl/SdlPlatform.h"
+static SdlPlatform platformInstance;
 #endif
 Platform* platform = &platformInstance;
 
@@ -67,16 +71,17 @@ static void SaveAppDataBeforeRelease();
 *
 * Program entry
 ****************************************************************************/
-#ifdef HW_RVL
-int main(int argc, char *argv[]) // the Wii's loader passes the path and the game to start
+#if defined(HW_RVL) || defined(__linux__)
+int main(int argc, char *argv[]) // the Wii's loader and Linux pass the game to start
 #else
 int main(int, char *[])
 #endif
 {
 	PlatformConfig platformConfig;
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	platformConfig.assetScale = 2.25f; // data/images_hd, drawn for 1080p
 #endif
+	platformConfig.appFolder = APPFOLDER;
 	platform->init(platformConfig);
 	platform->setSaveHandler(SaveAppDataBeforeRelease);
 
@@ -97,9 +102,9 @@ int main(int, char *[])
 	// store path app was loaded from
 	if(argc > 0 && argv[0] != nullptr)
 		CreateAppPath(argv[0]);
-	#elif defined(__SWITCH__)
+	#elif defined(__SWITCH__) || defined(__linux__)
 	// the app's own folder, whatever folder the .nro was started from
-	if(platform->getFileSystem()->getPath(appPath, sizeof(appPath), DEVICE_SD, APPFOLDER))
+	if(platform->getFileSystem()->getPath(appPath, sizeof(appPath), platform->getFileSystem()->getAppDevice(), APPFOLDER))
 		CreateDirectory(appPath);
 	#endif
 
@@ -122,6 +127,42 @@ int main(int, char *[])
 
 		EmuSettings.autoloadGame = AutoloadGame(argv[1], argv[2]);
 		autoboot = EmuSettings.autoloadGame;
+	}
+#endif
+
+#ifdef __linux__
+	// vbagx-linux <game>: start straight into the game, as Steam launch options and "Open With" pass it.
+	// The game has to be on Home or a removable drive, since those are the places the file browser knows
+	if(argc > 1 && argv[1] != nullptr && argv[1][0] != '\0')
+	{
+		char resolved[PATH_MAX];
+		char * name = nullptr;
+		if(realpath(argv[1], resolved) != nullptr)
+			name = strrchr(resolved, '/');
+
+		char folder[PATH_MAX + 2];
+		int device;
+		if(name == nullptr)
+		{
+			fprintf(stderr, "vbagx: cannot open %s\n", argv[1]);
+		}
+		else if(*name = '\0', snprintf(folder, sizeof(folder), "%s/", resolved) >= (int)sizeof(folder) || !FindDevice(folder, &device))
+		{
+			fprintf(stderr, "vbagx: %s is not on the home folder or a removable drive\n", argv[1]);
+		}
+		else
+		{
+			// The first run has no settings yet: set up what the menu would have (see FirstRunTask)
+			if(!LoadPrefs())
+			{
+				AutoDetectDevices();
+				CreateMissingDirectories();
+				SavePrefs();
+			}
+			EmuSettings.loadDevice = device; // where the game is, whatever the settings say
+			EmuSettings.autoloadGame = AutoloadGame(folder, name + 1);
+			autoboot = EmuSettings.autoloadGame;
+		}
 	}
 #endif
 

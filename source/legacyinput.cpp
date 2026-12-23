@@ -63,7 +63,7 @@ const InputPadData * PadData(unsigned short pad)
 	return &controller[pad]->getPadData();
 }
 
-const int kClassicStyle[] = { INPUT_HW_CLASSIC, INPUT_HW_WUPC, INPUT_HW_DRC };
+const int kClassicStyle[] = { INPUT_HW_CLASSIC, INPUT_HW_WUPC, INPUT_HW_DRC, INPUT_HW_GAMEPAD };
 
 int8_t ToStick(float v)
 {
@@ -139,9 +139,10 @@ const LegacyWpad * LegacyWpad_Data(unsigned short pad)
 				wp.exp.classic.rjs = MakeStick(data->hw_substickX[hw], data->hw_substickY[hw]);
 			}
 			classic = true;
-			held |= data->hw_buttons_h[hw];
-			down |= data->hw_buttons_d[hw];
-			up |= data->hw_buttons_r[hw];
+			const bool sdl = (hw == INPUT_HW_GAMEPAD); // face buttons by position, see NintendoLayout()
+			held |= sdl ? NintendoLayout(data->hw_buttons_h[hw]) : data->hw_buttons_h[hw];
+			down |= sdl ? NintendoLayout(data->hw_buttons_d[hw]) : data->hw_buttons_d[hw];
+			up |= sdl ? NintendoLayout(data->hw_buttons_r[hw]) : data->hw_buttons_r[hw];
 		}
 		if (classic)
 		{

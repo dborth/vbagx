@@ -79,6 +79,9 @@
 #ifdef __SWITCH__
 #include "drivers/nx/NxUpscaleFilters.h"
 #endif
+#ifdef __linux__
+#include "drivers/sdl/SdlUpscaleFilters.h"
+#endif
 
 #define THREAD_SLEEP 100
 
@@ -1949,6 +1952,8 @@ static int MenuGame()
 
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
+	GuiTrigger trigEsc; // the keyboard's Esc opens this page, and closes it again (Linux)
+	trigEsc.setButtonOnlyTrigger(-1, INPUT_BTN_ESCAPE);
 
 	GuiText mappingBtnTxt("Button Mappings", 22, (PixelColor){0, 0, 0, 255});
 	mappingBtnTxt.setWrap(true, MENU_BTN_LARGE_W-30);
@@ -2014,6 +2019,7 @@ static int MenuGame()
 
 	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20);
 	closeBtn.setSoundClick(nullptr);
+	closeBtn.setTrigger(&trigEsc);
 
 	#ifndef HW_DOL
 	ControllerStatus controllerStatus(trigA);
@@ -3798,7 +3804,7 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Hardware Softening is GameCube / Wii only
 #endif
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	sprintf(options.name[i++], "Upscaling");
 #else
 	options.name[i++][0] = 0; // upscaling filters not available on this platform
@@ -3858,7 +3864,7 @@ static int MenuSettingsVideo()
 				if (EmuSettings.videoAspectRatioCorrection >= SCALING_LENGTH)
 					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
 				// disable Widescreen correction on Wii, Wii U and Switch - determined automatically
-				#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__)
+				#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 				if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
 					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
 				#endif
@@ -3874,7 +3880,7 @@ static int MenuSettingsVideo()
 					EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_OFF;
 				break;
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			case 4:
 				EmuSettings.videoUpscalingFilter++;
 				if (EmuSettings.videoUpscalingFilter >= NUM_UPSCALE_FILTERS)
@@ -3938,7 +3944,7 @@ static int MenuSettingsVideo()
 			else if (EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
 				sprintf (options.value[1], "16:9 Correction");
 
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
 				sprintf (options.value[2], "N/A"); // Sharp Bilinear does its own filtering
 			else
@@ -3957,7 +3963,7 @@ static int MenuSettingsVideo()
 					sprintf (options.value[3], "Soft"); break;
 			}
 
-#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__)
+#if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			sprintf (options.value[4], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
 			sprintf (options.value[5], "%s", EmuSettings.videoScanlines ? "On" : "Off");
@@ -4341,6 +4347,7 @@ static int MenuSettingsStorage()
 
 			if (EmuSettings.loadDevice == DEVICE_AUTO) sprintf (options.value[0],"Auto Detect");
 			else if (EmuSettings.loadDevice == DEVICE_SD) sprintf (options.value[0],"SD");
+			else if (EmuSettings.loadDevice == DEVICE_HOME_DIR) sprintf (options.value[0],"Home Folder");
 			else if (EmuSettings.loadDevice == DEVICE_USB) sprintf (options.value[0],"USB");
 			else if (EmuSettings.loadDevice == DEVICE_DVD) sprintf (options.value[0],"DVD");
 			else if (EmuSettings.loadDevice == DEVICE_SMB) sprintf (options.value[0],"Network Share");
@@ -4351,6 +4358,7 @@ static int MenuSettingsStorage()
 
 			if (EmuSettings.saveDevice == DEVICE_AUTO) sprintf (options.value[1],"Auto Detect");
 			else if (EmuSettings.saveDevice == DEVICE_SD) sprintf (options.value[1],"SD");
+			else if (EmuSettings.saveDevice == DEVICE_HOME_DIR) sprintf (options.value[1],"Home Folder");
 			else if (EmuSettings.saveDevice == DEVICE_USB) sprintf (options.value[1],"USB");
 			else if (EmuSettings.saveDevice == DEVICE_SMB) sprintf (options.value[1],"Network Share");
 			else if (EmuSettings.saveDevice == DEVICE_SD_SLOTA) sprintf (options.value[1],"SD Gecko Slot A");
@@ -4422,12 +4430,12 @@ static int currentLanguage = -1;
 static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 {
 	snprintf(filepath, size, "%s/%s", appPath, fontName);
-#if defined(__WIIU__) || defined(__SWITCH__)
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 	struct stat st;
 	if(appPath[0] != 0 && stat(filepath, &st) == 0)
 		return;
 
-#ifdef __SWITCH__
+#if defined(__SWITCH__) || defined(__linux__)
 	static const char * const folders[] = { APPFOLDER };
 #else
 	static const char * const folders[] = { "wiiu/apps/" APPFOLDER, APPFOLDER };
@@ -4436,7 +4444,7 @@ static void GetFontFilePath(char *filepath, size_t size, const char *fontName)
 	for(const char * folder : folders)
 	{
 		char candidate[MAXPATHLEN];
-		if(!platform->getFileSystem()->getPath(candidate, DEVICE_SD, folder, fontName))
+		if(!platform->getFileSystem()->getPath(candidate, platform->getFileSystem()->getAppDevice(), folder, fontName))
 			continue;
 
 		if(stat(candidate, &st) == 0)
@@ -4518,7 +4526,7 @@ static int MenuSettingsMenu()
 	options.name[i++][0] = 0; // Exit Action not available on this platform
 #endif
 
-#if defined(HW_DOL) || defined(__SWITCH__)
+#if defined(HW_DOL) || defined(__SWITCH__) || defined(__linux__)
 	options.name[i++][0] = 0; // Wiimote Orientation: there are no Wiimotes on this platform
 #else
 	sprintf(options.name[i++], "Wiimote Orientation");

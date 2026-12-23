@@ -69,6 +69,11 @@ std::vector<int> HardwareList()
 	v.push_back(INPUT_HW_SWITCH_JOYCON_R);
 	return v;
 #endif
+#ifdef __linux__
+	// Only gamepads: the keyboard and mouse keep their default mapping
+	v.push_back(INPUT_HW_GAMEPAD);
+	return v;
+#endif
 #ifndef __WIIU__
 	v.push_back(INPUT_HW_GAMECUBE);
 #endif
@@ -99,6 +104,8 @@ int HardwareInUse(int channel)
 	const InputPadData& pad = controller[channel]->getPadData();
 #ifdef __SWITCH__
 	static const int pressing[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R };
+#elif defined(__linux__)
+	static const int pressing[] = { INPUT_HW_GAMEPAD, INPUT_HW_KEYBOARD };
 #else
 	static const int pressing[] = { INPUT_HW_DRC, INPUT_HW_WUPC, INPUT_HW_CLASSIC, INPUT_HW_GAMECUBE, INPUT_HW_WIIMOTE };
 #endif

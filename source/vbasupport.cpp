@@ -1030,8 +1030,8 @@ static ControllerMotion GetControllerMotion()
 		hw = INPUT_HW_WIIMOTE;
 	else
 	{
-		static const int switchProfiles[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R };
-		for (int profile : switchProfiles)
+		static const int sidewaysProfiles[] = { INPUT_HW_SWITCH_PRO, INPUT_HW_SWITCH_JOYCONS, INPUT_HW_SWITCH_JOYCON_L, INPUT_HW_SWITCH_JOYCON_R, INPUT_HW_GAMEPAD };
+		for (int profile : sidewaysProfiles)
 		{
 			if (data.hw_connected[profile])
 			{
@@ -1546,7 +1546,7 @@ static bool utilIsZipFile(const char* file)
 {
   if(strlen(file) > 4)
     {
-      char * p = strrchr(file,'.');
+      const char * p = strrchr(file,'.');
       if(p != nullptr)
         {
           if(strcasecmp(p, ".zip") == 0)

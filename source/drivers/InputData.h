@@ -34,10 +34,11 @@ enum InputDataButtons : uint32_t {
 	INPUT_TRIGGER_ZL  = (1 << 15),  // ZL Trigger, Nunchuk Z
 	INPUT_TRIGGER_ZR  = (1 << 16),  // ZR Trigger, GC Z Button
 	INPUT_THUMB_L     = (1 << 17),  // Left Stick Click (L3)
-	INPUT_THUMB_R     = (1 << 18)   // Right Stick Click (R3)
+	INPUT_THUMB_R     = (1 << 18),  // Right Stick Click (R3)
+	INPUT_BTN_ESCAPE  = (1 << 19)   // Keyboard Esc, reported along with B
 };
 
-//!Hardware profile that a set of button or stick values came from (GameCube, Wiimote, Nunchuk, Classic, Wii U Pro, GamePad, Switch).
+//!Hardware profile that a set of button or stick values came from (GameCube, Wiimote, Nunchuk, Classic, Wii U Pro, GamePad, Switch, SDL gamepad, keyboard and mouse).
 //!\ingroup grp_input
 enum GuiHardwareProfile : uint32_t {
     INPUT_HW_GAMECUBE = 0,
@@ -50,7 +51,9 @@ enum GuiHardwareProfile : uint32_t {
     INPUT_HW_SWITCH_JOYCONS   = 7,  //!< Both Joy-Con, detached (a pair) or attached to the console (handheld mode)
     INPUT_HW_SWITCH_JOYCON_L  = 8,  //!< A single left Joy-Con, held sideways
     INPUT_HW_SWITCH_JOYCON_R  = 9,  //!< A single right Joy-Con, held sideways
-    INPUT_HW_MAX      = 10
+    INPUT_HW_GAMEPAD  = 10, //!< Any SDL gamepad (Xbox-style layout)
+    INPUT_HW_KEYBOARD = 11, //!< Keyboard and mouse, reported on channel 0
+    INPUT_HW_MAX      = 12
 };
 
 //! One finger's state for one frame, as a driver reports it. Positions are in design-canvas pixels.

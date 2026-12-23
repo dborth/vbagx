@@ -145,6 +145,8 @@ uint32_t StandardClassic(unsigned short pad);
 
 //! The Classic Controller, Wii U Pro Controller and GamePad, which games with controls of their own play by as one
 uint32_t ClassicStyleHeld(const InputPadData& data);
+//! An SDL gamepad's face buttons (named by position) as the Nintendo ones in the same places
+uint32_t NintendoLayout(uint32_t buttons);
 
 uint32_t MarioLand1Input(unsigned short pad);
 uint32_t MarioLand2Input(unsigned short pad);

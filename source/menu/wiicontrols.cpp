@@ -481,7 +481,8 @@ bool HandCovers(Family family, int hw)
 {
 	const bool wii = hw == INPUT_HW_WIIMOTE || hw == INPUT_HW_NUNCHUK;
 	const bool classic = hw == INPUT_HW_CLASSIC || hw == INPUT_HW_WUPC || hw == INPUT_HW_DRC ||
-		hw == INPUT_HW_SWITCH_PRO || hw == INPUT_HW_SWITCH_JOYCONS;
+		hw == INPUT_HW_SWITCH_PRO || hw == INPUT_HW_SWITCH_JOYCONS ||
+		hw == INPUT_HW_GAMEPAD;
 	const bool gc = hw == INPUT_HW_GAMECUBE;
 	switch(family)
 	{
