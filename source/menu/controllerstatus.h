@@ -121,6 +121,9 @@ class ControllerStatus
 			iconPro(controller_wiiupro_png),
 			iconGameCube(controller_gamecube_png),
 			iconCharging(controller_charging_png),
+#ifdef __linux__
+			iconSdlPad(controller_xbox_generic_png),
+#endif
 #ifdef __SWITCH__
 			iconSwitchPro(controller_switch_pro_png),
 			iconJoyCons(controller_joycons_png),
@@ -214,9 +217,9 @@ class ControllerStatus
 				else if(pad.hw_connected[INPUT_HW_WIIMOTE]) kind = WIIMOTE;
 				else if(pad.hw_connected[INPUT_HW_GAMECUBE]) kind = GAMECUBE;
 #ifdef __linux__
-				// Any external SDL gamepad has the Pro Controller's look. The handheld's own controls have the
+				// Any external SDL gamepad has the generic Xbox look. The handheld's own controls have the
 				// GamePad column and the keyboard has no badge
-				else if(pad.external_pad) kind = PRO;
+				else if(pad.external_pad) kind = SDL_PAD;
 #endif
 
 				// Every Wiimote-based controller reports the battery of the Wiimote it rides on
@@ -234,7 +237,7 @@ class ControllerStatus
 				}
 #endif
 #ifdef __linux__
-				if(pad.external_pad && kind == PRO)
+				if(pad.external_pad && kind == SDL_PAD)
 				{
 					// SDL says nothing about the battery of a wired pad: level 0 with no charge is no information
 					batteryHw = INPUT_HW_GAMEPAD;
@@ -256,7 +259,7 @@ class ControllerStatus
 		}
 
 	private:
-		enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO, JOYCONS, JOYCON_L, JOYCON_R };
+		enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO, JOYCONS, JOYCON_L, JOYCON_R, SDL_PAD };
 		static const int HIDDEN = -2;			// Badge::key of a badge that is off screen
 
 		// Layout, in design-canvas pixels. Distances are from the bottom of the screen.
@@ -427,6 +430,9 @@ class ControllerStatus
 				switch(kind)
 				{
 					case GAMEPAD: data = &iconGamepad; break;
+#ifdef __linux__
+					case SDL_PAD: data = &iconSdlPad; break;
+#endif
 					case NUNCHUK: data = &iconNunchuk; break;
 					case CLASSIC: data = &iconClassic; break;
 					case PRO: data = &iconPro; break;
@@ -459,6 +465,9 @@ class ControllerStatus
 		}
 
 		GuiImageData iconGamepad, iconWiimote, iconNunchuk, iconClassic, iconPro, iconGameCube, iconCharging;
+#ifdef __linux__
+		GuiImageData iconSdlPad;	// any SDL gamepad
+#endif
 #ifdef __SWITCH__
 		GuiImageData iconSwitchPro, iconJoyCons, iconJoyConLeft, iconJoyConRight;
 #endif

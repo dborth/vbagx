@@ -78,6 +78,9 @@
 #include "controller_wiiupro_png.h"
 #include "controller_gamecube_png.h"
 #include "controller_charging_png.h"
+#ifdef __linux__
+#include "controller_xbox_generic_png.h"
+#endif
 #ifdef __SWITCH__
 #include "controller_switch_pro_png.h"
 #include "controller_joycons_png.h"
