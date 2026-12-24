@@ -1946,43 +1946,34 @@ static int MenuGame()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,50);
 
-	MenuIconData iconMappings(icon_settings_mappings_png);
-	MenuIconData iconSave(icon_game_save_png);
-	MenuIconData iconReset(icon_game_reset_png);
+	GuiImageData iconMappings(icon_settings_mappings_png);
+	GuiImageData iconSave(icon_game_save_png);
+	GuiImageData iconReset(icon_game_reset_png);
 
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 	GuiTrigger trigEsc; // the keyboard's Esc opens this page, and closes it again (Linux)
 	trigEsc.setButtonOnlyTrigger(-1, INPUT_BTN_ESCAPE);
 
-	GuiText mappingBtnTxt("Button Mappings", 22, (PixelColor){0, 0, 0, 255});
-	mappingBtnTxt.setWrap(true, MenuLargeBtnW() - 30);
-	MenuButtonShape mappingBtnImg(MenuButtonShape::LARGE, MenuLargeBtnW());
-	GuiImage mappingBtnIcon(&iconMappings);
+	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, MenuSpreadX(-200), 138);
+
 	// While a game's own Wii controls are replacing the mappings, the button wears a small badge saying so
 	#ifndef HW_DOL
-	MenuBadgedIcon mappingBtnBadgedIcon(mappingBtnIcon, "Wii", MenuLargeBtnW(), MENU_BTN_LARGE_H);
+	MenuBadgedIcon mappingBtnBadgedIcon(mappingBtn.iconImg, "Wii", MenuLargeBtnW(), MENU_BTN_LARGE_H);
 	#else
-	MenuBadgedIcon mappingBtnBadgedIcon(mappingBtnIcon, "GC", MenuLargeBtnW(), MENU_BTN_LARGE_H);
+	MenuBadgedIcon mappingBtnBadgedIcon(mappingBtn.iconImg, "GC", MenuLargeBtnW(), MENU_BTN_LARGE_H);
 	#endif
-	GuiButton mappingBtn(MenuLargeBtnW(), MENU_BTN_LARGE_H);
-	mappingBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	mappingBtn.setPosition(MenuSpreadX(-200), 150);
-	mappingBtn.setLabel(&mappingBtnTxt);
-	mappingBtn.setImage(&mappingBtnImg);
 	if (WiiControlsOverrideActive())
 		mappingBtn.setIcon(&mappingBtnBadgedIcon);
 	else
-		mappingBtn.setIcon(&mappingBtnIcon);
-	mappingBtn.setTrigger(trigA);
-	mappingBtn.setEffectGrow();
+		mappingBtn.setIcon(&mappingBtn.iconImg); // the badge took the art as its child: give it back
 
-	MenuLargeButton saveBtn("Saves", &iconSave, 0, 150);
+	MenuLargeButton saveBtn("Saves", &iconSave, 0, 138);
 
-	MenuLargeButton resetBtn("Reset", &iconReset, MenuSpreadX(200), 150);
+	MenuLargeButton resetBtn("Reset", &iconReset, MenuSpreadX(200), 138);
 
 	// Second row: Game Settings. (Match Wii Controls lives on the Button Mappings screen, next to what it replaces.)
-	MenuButton gameSettingsBtn(MenuButtonShape::NORMAL, "Game Settings", ALIGN_H::CENTRE, ALIGN_V::TOP, 0, 290, nullptr, 22, MenuPageBtnW(MENU_BTN_NORMAL_W));
+	MenuButton gameSettingsBtn(MenuButtonShape::NORMAL, "Game Settings", ALIGN_H::CENTRE, ALIGN_V::TOP, 0, 280, nullptr, 22, MenuPageBtnW(MENU_BTN_NORMAL_W));
 
 	// Boktai adds a small button, above Reset, for setting the sun: each click steps it up by a tenth.
 	// The label shows the weather the solar sensor will report; it is always Night Time at night.
@@ -2009,7 +2000,7 @@ static int MenuGame()
 	sunBtnImg.setStyle(MenuButtonStyle());
 	GuiButton sunBtn(sunBtnW, sunBtnH);
 	sunBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	sunBtn.setPosition(MenuSpreadX(200), 150 - sunBtnH - 10);
+	sunBtn.setPosition(MenuSpreadX(200), 138 - sunBtnH - 6);
 	sunBtn.setLabel(&sunBtnTxt);
 	sunBtn.setImage(&sunBtnImg);
 	sunBtn.setTrigger(trigA);
@@ -3404,25 +3395,28 @@ static int MenuGameSettings()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
 	titleTxt.setPosition(50,50);
 
-	MenuIconData iconVideo(icon_settings_video_png);
-	MenuIconData iconEmulation(icon_settings_emulation_png);
-	MenuIconData iconCheats(icon_game_cheats_png);
-	MenuIconData iconScreenshot(icon_settings_screenshot_png);
+	GuiImageData iconVideo(icon_settings_video_png);
+	GuiImageData iconEmulation(icon_settings_emulation_png);
+	GuiImageData iconCheats(icon_game_cheats_png);
+	GuiImageData iconScreenshot(icon_settings_screenshot_png);
 
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	MenuLargeButton emulationBtn("Emulation", &iconEmulation, MenuSpreadX(-100), 120);
+	MenuLargeButton emulationBtn("Emulation", &iconEmulation, MenuSpreadX(-108), 110, MenuTileBtnW());
 
-	MenuLargeButton videoBtn("Video", &iconVideo, MenuSpreadX(100), 120);
+	MenuLargeButton videoBtn("Video", &iconVideo, MenuSpreadX(108), 110, MenuTileBtnW());
 
-	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, MenuSpreadX(-100), 250);
+	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, MenuSpreadX(-108), 242, MenuTileBtnW());
 	
 	// With no cheats loaded the button says so (it can still be clicked, and explains)
 	const bool haveCheats = cheatCount > 0;
-	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, MenuSpreadX(100), 250);
+	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, MenuSpreadX(108), 242, MenuTileBtnW());
 	if(!haveCheats)
+	{
 		cheatsBtn.labelTxt.setColor((PixelColor){110, 110, 110, 255});
+		cheatsBtn.iconImg.setAlpha(90);
+	}
 
 	MenuButton closeBtn(MenuButtonShape::SMALL, "Close", ALIGN_H::RIGHT, ALIGN_V::TOP, -50, 35, &trigHome, 20, MenuPageBtnW(MENU_BTN_SMALL_W));
 	closeBtn.setSoundClick(nullptr);
@@ -4160,18 +4154,18 @@ static int MenuSettings()
 	titleTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE); // on the line the game list's tabs are centred on
 	titleTxt.setPosition(MENU_SETTINGS_TITLE_X, MENU_SETTINGS_TITLE_CENTRE_Y - platform->getVideo()->getScreenHeight() / 2);
 
-	MenuIconData iconFile(icon_settings_file_png);
-	MenuIconData iconMenu(icon_settings_menu_png);
-	MenuIconData iconNetwork(icon_settings_network_png);
-	MenuIconData iconCredits(icon_credits_png);
+	GuiImageData iconFile(icon_settings_file_png);
+	GuiImageData iconMenu(icon_settings_menu_png);
+	GuiImageData iconNetwork(icon_settings_network_png);
+	GuiImageData iconCredits(icon_credits_png);
 
-	MenuLargeButton storageBtn("Storage", &iconFile, MenuSpreadX(-125), 120, 30);
+	MenuLargeButton storageBtn("Storage", &iconFile, MenuSpreadX(-108), 116, MenuTileBtnW());
 
-	MenuLargeButton menuBtn("Menu", &iconMenu, MenuSpreadX(125), 120, 30);
+	MenuLargeButton menuBtn("Menu", &iconMenu, MenuSpreadX(108), 116, MenuTileBtnW());
 
-	MenuLargeButton networkBtn("Network Share", &iconNetwork, MenuSpreadX(-125), 250, 30);
+	MenuLargeButton networkBtn("Network Share", &iconNetwork, MenuSpreadX(-108), 250, MenuTileBtnW());
 
-	MenuLargeButton creditsBtn("Credits", &iconCredits, MenuSpreadX(125), 250);
+	MenuLargeButton creditsBtn("Credits", &iconCredits, MenuSpreadX(108), 250, MenuTileBtnW());
 
 	GuiImageData iconBack(icon_back_png);
 	GuiImageData iconReset(icon_reset_png);
