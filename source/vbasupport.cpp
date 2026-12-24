@@ -1391,6 +1391,11 @@ static void ApplyPerImagePreferences()
 
 		if (profile.flashSize != -1)
 			flashSetSize(profile.flashSize);
+
+		// cartridge rumble isn't part of the profile: WarioWare Twisted and Drill Dozer
+		// match by code, not just first letter (eg. RARE, Diddy Kong Pilot, has no rumble)
+		if (!strncmp(gameId, "RZW", 3) || !strncmp(gameId, "V49", 3))
+			rtcEnableWarioRumble(true); // also enables the RTC, for the GPIO port
 	}
 	else
 	{
@@ -1947,6 +1952,7 @@ bool LoadVBAROM()
 		cpuSaveType = 0; // automatic
 		flashSetSize(0x10000); // 64K saves
 		rtcEnable(false);
+		rtcEnableWarioRumble(false);
 		mirroringEnable = false;
 
 		// Apply preferences specific to this game
