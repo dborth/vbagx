@@ -33,7 +33,7 @@ namespace {
 // The hardware being mapped (-1 until chosen: the screen starts on the controller in use)
 int mapHardware = -1;
 
-const int kSideW = 172;			// a column of rows beside the drawing
+const int kBaseSideW = 172;			// a column of rows beside the drawing, on a 640 wide screen
 const int kRowGap = 1;
 const int kResetH = 22;			// the Reset button's height
 const int kWiiBarW = 188;			// the Match Wii Controls switch, in the strip above the drawing
@@ -44,8 +44,6 @@ const int kWiiDimAlpha = 110;		// the rows and drawing while the mappings are no
 const int kWiiRowH = 29;			// about as tall as a row, to fit the lines of a game's controls to a column
 const int kWiiHeadH = 19;			// and a heading
 const int kCardPad = 8;
-const int kBodyW = 640 - 2 * MENU_PAGE_MARGIN;
-const int kContentW = kBodyW - 2 * kCardPad;
 
 const InputPadData * PadData()
 {
@@ -547,6 +545,10 @@ MappingView::MappingView(int hw, bool selectWii) :
 	const int sh = platform->getVideo()->getScreenHeight();
 	const int margin = MENU_PAGE_MARGIN;
 	setFixedSize(sw, sh);
+	// a wider screen gives the card all it adds: a third to each column of rows, the rest to the drawing
+	const int kBodyW = sw - 2 * margin;
+	const int kContentW = kBodyW - 2 * kCardPad;
+	const int kSideW = kBaseSideW + MenuExtraWidth() / 3;
 
 	GuiTrigger& cancel = ui.own<GuiTrigger>();
 	cancel.setSecondaryTrigger();
@@ -559,7 +561,7 @@ MappingView::MappingView(int hw, bool selectWii) :
 	GuiLayout& titleBlock = ui.column().gap(4).size(260, 0).add(title).add(hint);
 
 	const int h = hardware;
-	GuiCard& usingChipCard = MenuPopover_Chip(ui, 196, "USING", [h](UiText& t){ t.set(Tr(ctrlrName[h])); });
+	GuiCard& usingChipCard = MenuPopover_Chip(ui, MenuPageBtnW(196), "USING", [h](UiText& t){ t.set(Tr(ctrlrName[h])); });
 	usingChipCard.onClick([this]{ pickRequest = Pick::USING; });
 	usingChipCard.onFocus([this]{ status = "A chooses the controller to map"; });
 	usingChip = &usingChipCard;
@@ -609,7 +611,7 @@ MappingView::MappingView(int hw, bool selectWii) :
 	{
 		std::vector<WiiRowPlan> side[2], extra[2];
 		PlanWiiColumns(layout, wiiControls, stageH - stageTop, side, extra);
-		const auto wiiColumn = [this, wiiScheme, &wiiControls](const std::vector<WiiRowPlan>& plans, const std::vector<WiiRowPlan>& other, bool onLeft) -> GuiLayout& {
+		const auto wiiColumn = [this, wiiScheme, &wiiControls, kSideW](const std::vector<WiiRowPlan>& plans, const std::vector<WiiRowPlan>& other, bool onLeft) -> GuiLayout& {
 			GuiLayout& col = ui.column().gap(kRowGap).align(onLeft ? LAYOUT_ALIGN::END : LAYOUT_ALIGN::START);
 			for(size_t i = 0; i < plans.size(); i++)
 				col.add(wiiRow(plans[i], wiiScheme, onLeft, kSideW));
@@ -628,7 +630,7 @@ MappingView::MappingView(int hw, bool selectWii) :
 	}
 	else
 	{
-		const auto column = [this](const std::vector<MapGroup>& groups, bool onLeft) -> GuiLayout& {
+		const auto column = [this, kSideW](const std::vector<MapGroup>& groups, bool onLeft) -> GuiLayout& {
 			GuiLayout& col = ui.column().gap(kRowGap).align(onLeft ? LAYOUT_ALIGN::END : LAYOUT_ALIGN::START);
 			for(size_t g = 0; g < groups.size(); g++)
 			{
@@ -713,7 +715,7 @@ MappingView::MappingView(int hw, bool selectWii) :
 	body.add(panel);
 
 	// ---- footer: Back at the left (the logo is at the right)
-	GuiTextButton& back = ui.button(Tr("Go Back")).size(110, 44).fontSize(20).style(MenuBarButtonStyle()).litTextColor(MenuPaletteCurrent().text);
+	GuiTextButton& back = ui.button(Tr("Go Back")).size(MenuPageBtnW(110), 44).fontSize(20).style(MenuBarButtonStyle()).litTextColor(MenuPaletteCurrent().text);
 	back.setTrigger(1, &cancel);
 	backBtn = &back;
 	GuiLayout& footer = ui.row().size(sw, MENU_BAR_BOTTOM_H).pad(margin, 0).gap(14).align(LAYOUT_ALIGN::CENTRE)
