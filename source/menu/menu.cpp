@@ -1955,7 +1955,7 @@ static int MenuGame()
 	GuiTrigger trigEsc; // the keyboard's Esc opens this page, and closes it again (Linux)
 	trigEsc.setButtonOnlyTrigger(-1, INPUT_BTN_ESCAPE);
 
-	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, MenuSpreadX(-200), 138);
+	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -MenuTileStep(), 138);
 
 	// While a game's own Wii controls are replacing the mappings, the button wears a small badge saying so
 	#ifndef HW_DOL
@@ -1970,10 +1970,10 @@ static int MenuGame()
 
 	MenuLargeButton saveBtn("Saves", &iconSave, 0, 138);
 
-	MenuLargeButton resetBtn("Reset", &iconReset, MenuSpreadX(200), 138);
+	MenuLargeButton resetBtn("Reset", &iconReset, MenuTileStep(), 138);
 
 	// Second row: Game Settings. (Match Wii Controls lives on the Button Mappings screen, next to what it replaces.)
-	MenuButton gameSettingsBtn(MenuButtonShape::NORMAL, "Game Settings", ALIGN_H::CENTRE, ALIGN_V::TOP, 0, 280, nullptr, 22, MenuPageBtnW(MENU_BTN_NORMAL_W));
+	MenuButton gameSettingsBtn(MenuButtonShape::NORMAL, "Game Settings", ALIGN_H::CENTRE, ALIGN_V::TOP, 0, 274, nullptr, 22, MenuLargeBtnW());
 
 	// Boktai adds a small button, above Reset, for setting the sun: each click steps it up by a tenth.
 	// The label shows the weather the solar sensor will report; it is always Night Time at night.
@@ -2000,7 +2000,7 @@ static int MenuGame()
 	sunBtnImg.setStyle(MenuButtonStyle());
 	GuiButton sunBtn(sunBtnW, sunBtnH);
 	sunBtn.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
-	sunBtn.setPosition(MenuSpreadX(200), 138 - sunBtnH - 6);
+	sunBtn.setPosition(MenuTileStep(), 138 - sunBtnH - 6);
 	sunBtn.setLabel(&sunBtnTxt);
 	sunBtn.setImage(&sunBtnImg);
 	sunBtn.setTrigger(trigA);
@@ -3403,15 +3403,15 @@ static int MenuGameSettings()
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	MenuLargeButton emulationBtn("Emulation", &iconEmulation, MenuSpreadX(-108), 110, MenuTileBtnW());
+	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -MenuTileStep() / 2, 108);
 
-	MenuLargeButton videoBtn("Video", &iconVideo, MenuSpreadX(108), 110, MenuTileBtnW());
+	MenuLargeButton videoBtn("Video", &iconVideo, MenuTileStep() / 2, 108);
 
-	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, MenuSpreadX(-108), 242, MenuTileBtnW());
+	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, -MenuTileStep() / 2, 244);
 	
 	// With no cheats loaded the button says so (it can still be clicked, and explains)
 	const bool haveCheats = cheatCount > 0;
-	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, MenuSpreadX(108), 242, MenuTileBtnW());
+	MenuLargeButton cheatsBtn(haveCheats ? "Cheats" : "Cheats (none)", &iconCheats, MenuTileStep() / 2, 244);
 	if(!haveCheats)
 	{
 		cheatsBtn.labelTxt.setColor((PixelColor){110, 110, 110, 255});
@@ -4159,13 +4159,13 @@ static int MenuSettings()
 	GuiImageData iconNetwork(icon_settings_network_png);
 	GuiImageData iconCredits(icon_credits_png);
 
-	MenuLargeButton storageBtn("Storage", &iconFile, MenuSpreadX(-108), 116, MenuTileBtnW());
+	MenuLargeButton storageBtn("Storage", &iconFile, -MenuTileStep() / 2, 108);
 
-	MenuLargeButton menuBtn("Menu", &iconMenu, MenuSpreadX(108), 116, MenuTileBtnW());
+	MenuLargeButton menuBtn("Menu", &iconMenu, MenuTileStep() / 2, 108);
 
-	MenuLargeButton networkBtn("Network Share", &iconNetwork, MenuSpreadX(-108), 250, MenuTileBtnW());
+	MenuLargeButton networkBtn("Network Share", &iconNetwork, -MenuTileStep() / 2, 244);
 
-	MenuLargeButton creditsBtn("Credits", &iconCredits, MenuSpreadX(108), 250, MenuTileBtnW());
+	MenuLargeButton creditsBtn("Credits", &iconCredits, MenuTileStep() / 2, 244);
 
 	GuiImageData iconBack(icon_back_png);
 	GuiImageData iconReset(icon_reset_png);
