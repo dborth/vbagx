@@ -81,9 +81,9 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Custom-built dynamic recompiler (JIT) for GBA games, written from the ground up for VBA-GX — see [Dynamic Recompilation (JIT)](#dynamic-recompilation-jit)
 - ARAM/SD hybrid virtual memory pager on GameCube — ROM data is backed by ARAM/SD completely transparently, which is what makes the JIT possible there
 - Native 48kHz audio output with no upsampling, dropout-resistant buffering, and smooth fades instead of clicks
-- Wiimote, Nunchuk, Wii Classic Controller, Wii U Pro Controller, and GameCube Controller support, plus the Switch Pro Controller and Joy-Cons (pair, handheld, or a single Joy-Con held sideways)
+- Wiimote, Nunchuk, Wii Classic Controller, Wii U Pro Controller, and GameCube Controller support, plus the Switch Pro Controller and Joy-Cons (pair, handheld, or a single Joy-Con held sideways), and on Linux any gamepad SDL knows, plus keyboard and mouse
 - **Wii U GamePad** support — full touch + buttons on the **native Wii U build**; buttons/sticks and display (no touch) on **vWii via VC-style injection** — see [Wii U](#wii-u)
-- Native Wii U and Switch versions output up to **1080p**, with a **GPU shader-based ScaleFX** upscaler (GX2 on Wii U, deko3d on Switch)
+- Native Wii U, Switch and Linux versions have a **GPU shader-based ScaleFX** upscaler (GX2 on Wii U, deko3d on Switch, Vulkan on Linux). Wii U and Switch output up to **1080p**; Linux draws at the display's resolution
 - **Switch touch screen** support in the menus, and the same game list, saves, cheats and network shares as every other version — see [Switch](#switch)
 - Rotation sensor, solar sensor (Boktai), and rumble support — on Wii U, GamePad rumble uses a shorter, reduced-amplitude pattern than the Wiimote
 - Special Wii-style motion/gesture controls built in for select games — see [Special Wii Controls](#special-wii-controls)
@@ -98,7 +98,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
 - **Game list** with three modes, **Browse | Favorites | Recent**, and three layouts, **List**, **Cover Flow** and **Grid**. Press **+** (**Start** on GameCube, **X** on a single left Joy-Con, which has no +) on a game to mark it with a star: Favorites collects every starred game across SD, USB and SMB, and Recent shows the last 8 games you played. The button tips on the page follow whichever controller you are using. See [Game List](#game-list)
 - Cover art / screenshot / artwork preview support
-- **Autoboot** straight into a game: with launch arguments on the [Wii](#autoboot-wii), or as [its own app](#a-game-in-its-own-app-wii-u) on the Wii U
+- **Autoboot** straight into a game: with launch arguments on the [Wii](#autoboot-wii), or as [its own app](#a-game-in-its-own-app-wii-u) on the Wii U; on [Linux](#linux-steamos), pass the game's path to `vbagx-linux`
 - Open source
 
 ---
@@ -107,7 +107,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 
 ### All Platforms: SD Card & Folder Layout
 
-However you load Visual Boy Advance GX, it looks for its files in a `vbagx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across all four consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage) and [Network Shares (SMB)](#network-shares-smb)), but SD is the simplest starting point and works identically on GameCube, Wii, Wii U, and Switch.
+However you load Visual Boy Advance GX, it looks for its files in a `vbagx` folder at the root of your storage device. Format your SD card as **FAT32** — it's the most reliable, best-tested option across all four consoles, and the one this guide assumes throughout. USB drives, DVD, and SMB network shares are also supported (see [Storage](#storage) and [Network Shares (SMB)](#network-shares-smb)), but SD is the simplest starting point and works identically on GameCube, Wii, Wii U, and Switch. (The Linux build keeps its files in your home folder instead: see [Linux (SteamOS)](#linux-steamos).)
 
 Once you've placed the loader files for your console (below), also create these folders and drop your content in:
 
@@ -302,17 +302,7 @@ The Linux build runs on SteamOS and on any Linux desktop with Vulkan. It starts 
 - **Video.** The **ScaleFX** and **Sharp Bilinear** upscalers and scanlines run on the GPU through Vulkan, as on the Wii U and Switch.
 - **Network shares** are not built in: mount the share with your desktop or `/etc/fstab` and open it from your home folder.
 
-<a name="building-linux"></a>
-#### Building (Linux)
-
-You need a C/C++ compiler, `make`, `pkg-config`, `glslangValidator`, `msgfmt`, and the development files of **SDL3 (3.2 or newer)**, FreeType, libpng, zlib, mxml (3.x) and Tremor (`libvorbisidec`) with libogg. On Ubuntu and Debian:
-
-```sh
-sudo apt install build-essential pkg-config glslang-tools gettext libfreetype-dev libpng-dev zlib1g-dev \
-                 libmxml-dev libvorbisidec-dev libogg-dev
-```
-
-If your distribution has no SDL3 package, build it from source (`git clone --branch release-3.4.22 https://github.com/libsdl-org/SDL.git`, then `cmake`, `cmake --build` and `cmake --install`). SDL needs development packages of its own, such as those for X11 and Wayland: see [SDL's Linux notes](https://github.com/libsdl-org/SDL/blob/main/docs/README-linux.md). Then run `make -f Makefile.linux`, which makes `vbagx-linux` in the project folder.
+To build it yourself, see [Building from Source](#building-linux).
 
 ## Autoboot (Wii)
 
@@ -396,7 +386,7 @@ content/
 
 ## Initial Setup
 
-The first time you run Visual Boy Advance GX, it writes a new `settings.xml` next to the app (in `apps/vbagx/` on Wii, `wiiu/apps/vbagx/` on Wii U, and `vbagx/` on the SD card root on GameCube and Switch) to store your configuration. If you're upgrading from a previous version, the emulator may start with a message that your preferences have been reset — you'll need to set them again.
+The first time you run Visual Boy Advance GX, it writes a new `settings.xml` next to the app (in `apps/vbagx/` on Wii, `wiiu/apps/vbagx/` on Wii U, and `vbagx/` on the SD card root on GameCube and Switch; in `~/.config/vbagx/` on Linux) to store your configuration. If you're upgrading from a previous version, the emulator may start with a message that your preferences have been reset — you'll need to set them again.
 
 On launch, the emulator drops you into the [game list](#game-list). Navigate with the D-Pad, the Wiimote pointer, or the left stick (it moves the pointer), and select with the **A** button; press **B** to swap between controlling the list and controlling the buttons. Press **Home** at the main menu to exit — what exactly that does is configurable, see [Menu](#menu). Click the logo to see the credits.
 
@@ -406,7 +396,7 @@ Press **A** on the **Settings** box from the main menu to open the settings scre
 
 ### Button Mappings
 
-Configure the GBA/GB controller independently for each input device you have connected (GameCube Controller, Wiimote, Nunchuk+Wiimote, Classic Controller, Wii U Pro Controller, Switch Pro Controller, Joy-Cons). Different controls are used depending on what's plugged into the Wii Remote — Nunchuk means Nunchuk + Wii Remote. GameCube controllers can be used at the same time as Wii Remotes, controlling the same player. Press **Home** while configuring to cancel.
+Configure the GBA/GB controller independently for each input device you have connected (GameCube Controller, Wiimote, Nunchuk+Wiimote, Classic Controller, Wii U Pro Controller, Switch Pro Controller, Joy-Cons, and on Linux an SDL gamepad). Different controls are used depending on what's plugged into the Wii Remote — Nunchuk means Nunchuk + Wii Remote. GameCube controllers can be used at the same time as Wii Remotes, controlling the same player. Press **Home** while configuring to cancel.
 
 Game Boy and Game Boy Color games don't have L and R buttons — those only work in Game Boy Advance games.
 
@@ -427,7 +417,7 @@ In addition to the controls you configure, these always apply:
 |---|---|
 | **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
 | **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii, Wii U, Switch and Linux) |
-| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U or Switch upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
+| **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U, Switch or Linux upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
 | **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U, Switch and Linux: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
@@ -463,6 +453,8 @@ In addition to the controls you configure, these always apply:
 | **Covers Folder** | Opens an on-screen keyboard to set a custom covers folder |
 | **Artwork Folder** | Opens an on-screen keyboard to set a custom artwork folder |
 
+On Linux the devices are **Home Folder**, **USB** (removable drives the system has mounted) and **Auto**; there is no DVD or Network choice.
+
 Which saves are written and loaded for you automatically is set by the **Save Mode**, on the Saves screen — see [Saves](#saves).
 
 ### Menu
@@ -475,13 +467,13 @@ Which saves are written and loaded for you automatically is set by the **Save Mo
 | **Language** | See [Language & Custom Fonts](#language--custom-fonts) |
 | **Preview Image** | See [Artwork](#artwork) |
 | **Game List View** | List, Cover Flow, Grid — see [Layouts](#layouts) |
-| **Rumble** | Enabled/Disabled — a short tick as you move through the menus, and a game's own rumble. On Wii U, the GamePad uses a shorter, reduced-amplitude pattern than the Wiimote; on Switch it is a light tick in the controller's HD rumble. A tap on the touch screen gives a lighter pulse than the tick; dragging gives none |
+| **Rumble** | Enabled/Disabled — a short tick as you move through the menus, and a game's own rumble. On Wii U, the GamePad uses a shorter, reduced-amplitude pattern than the Wiimote; on Switch it is a light tick in the controller's HD rumble; on Linux it uses the gamepad's rumble, where it has one. A tap on the touch screen gives a lighter pulse than the tick; dragging gives none |
 
 ### Language & Custom Fonts
 
-For Japanese or Korean, supply a matching font file yourself — `jp.ttf` or `ko.ttf` — placed in your app folder (`apps/vbagx/` on Wii, `vbagx/` on the SD card root on Wii U and Switch — the same folder as `settings.xml` — alongside `vbagx-gc.dol` on GameCube). Once the font file is in place, select that language from **Settings → Menu → Language** and it switches fonts automatically.
+For Japanese or Korean, supply a matching font file yourself — `jp.ttf` or `ko.ttf` — placed in your app folder (`apps/vbagx/` on Wii, `vbagx/` on the SD card root on Wii U and Switch — the same folder as `settings.xml` — alongside `vbagx-gc.dol` on GameCube). On Linux, put it in `~/.local/share/vbagx/`. Once the font file is in place, select that language from **Settings → Menu → Language** and it switches fonts automatically.
 
-You can also customize the menu's background music by dropping a `bg_music.ogg` into the same app folder.
+You can also customize the menu's background music by dropping a `bg_music.ogg` into the same app folder (`~/.local/share/vbagx/` on Linux).
 
 ### Artwork
 
@@ -493,7 +485,7 @@ To load or save over your LAN, enter your SMB share settings under **Settings �
 
 > 🔑 If your SMB share doesn't have a password, **leave the Password field blank** — don't type anything into it. An empty password connects as guest.
 
-Network Shares (SMB) uses `libsmb2` on all platforms, with the SMB dialect auto-negotiated (SMB2/3) rather than hardcoded — meaning it talks to modern Windows/Samba shares out of the box. One share can be connected at a time.
+Network Shares (SMB) uses `libsmb2` on all four consoles, with the SMB dialect auto-negotiated (SMB2/3) rather than hardcoded — meaning it talks to modern Windows/Samba shares out of the box. One share can be connected at a time. The Linux build has no share support of its own: mount the share with your desktop or `/etc/fstab` and open it from your home folder.
 
 ---
 
@@ -537,13 +529,15 @@ Switch layouts with the view button (see [Controls](#controls)), by clicking one
 | Wiimote | **A** | **+** | **1** / **-** | **2** |
 | Wiimote with a Nunchuk | **A** | **+** | **C** / **-** | **2** |
 | Wiimote held sideways | **2** | **+** | (none) / **-** | click the icons |
-| Wii U GamePad or Switch touch screen | tap | — | tap a tab | tap the icons |
+| SDL gamepad (Linux) | **A** (bottom button) | **Start** | **L** / **R** | top button |
+| Keyboard (Linux) | **Enter** | **Tab** | **Q** / **E** | **Y** |
+| Mouse (Linux), Wii U GamePad, Switch or Linux touch screen | click or tap | — | click or tap a tab | click or tap the icons |
 
 - **Up / Down** move through the list. In the List layout, **Left / Right** turn the page; in Cover Flow they move along the covers; in Grid they move in all four directions. The left analog stick moves the pointer instead.
 - **-** also steps to the next mode on any controller that has it.
 - A sideways Wiimote's 1 and 2 are its B and A, so they are never used for anything else on that page; with a Wiimote held sideways, change the layout with the pointer, or under Settings.
 - **Touch.** A tap clicks when your finger lifts, so a swipe never clicks anything. Drag a list up or down to scroll it (a quick flick keeps it coasting, and putting a finger down stops it without clicking what is under it); in Cover Flow, drag sideways to spin the covers, and a flick sends them flying until they settle on one; in Grid, drag up or down. The settings and saves lists scroll the same way. Touch anywhere along a scroll bar to hold its handle, and drag it. A tap gives a light vibration; dragging gives none.
-- A pointer or touch can always click a row or cover, a tab, the layout icons, the scroll bar, **Settings** and **Exit**. **Home** exits (on Wii U it opens the Wii U menu overlay); the Switch has no Home for applications, so use **Exit**.
+- A pointer or touch can always click a row or cover, a tab, the layout icons, the scroll bar, **Settings** and **Exit**. **Home** exits (on Wii U it opens the Wii U menu overlay); the Switch has no Home for applications, so use **Exit**. On Linux, Home is **F1**, or the **Guide** button where the system lets the app have it.
 
 ### Favorites
 
@@ -695,7 +689,11 @@ Not based on any other game — designed specifically for VBA-GX's solar sensor 
 
 ## Building from Source
 
-Visual Boy Advance GX builds for GameCube, Wii, Wii U and Switch from this one repository. The toolchain
+Visual Boy Advance GX builds for GameCube, Wii, Wii U, Switch and Linux from this one repository.
+
+### Consoles
+
+The toolchain
 and dependencies (devkitPro, `libogc2`, `wut` or `libnx`, and `libsmb2`, `libmocha`,
 `libdvm` and `libusbhsfs` built from source) are the same for every project that uses libgui,
 so they are documented once in the
@@ -718,6 +716,27 @@ The Switch build also needs GNU gettext (`msgfmt`) for the language files, and i
 USB support comes from `libusbhsfs`; build with `NX_USB_STORAGE=0` to leave USB out.
 This repository's `.github/workflows/build.yml` is a working reference for the full
 build; for Switch it uses the `devkitpro/devkita64` container.
+
+<a name="building-linux"></a>
+### Linux (SteamOS and desktop)
+
+The Linux build needs neither devkitPro nor the console libraries above. You need a C/C++ compiler, `make`, `pkg-config`, `glslangValidator`, `msgfmt`, and the development files of **SDL3 (3.2 or newer)**, FreeType, libpng, zlib, mxml (3.x) and Tremor (`libvorbisidec`) with libogg. On Ubuntu and Debian:
+
+```sh
+sudo apt install build-essential git pkg-config glslang-tools gettext libfreetype-dev libpng-dev zlib1g-dev \
+                 libmxml-dev libvorbisidec-dev libogg-dev libsdl3-dev
+```
+
+If your distribution has no `libsdl3-dev` package, leave it out and build SDL3 from source as described in the [libgui Building guide](https://github.com/dborth/libgui/blob/master/doc/building.md#linux-steamos-and-desktop). Then:
+
+```sh
+git clone https://github.com/dborth/vbagx.git
+cd vbagx
+make -f Makefile.linux -j3   # Linux    -> vbagx-linux
+./vbagx-linux
+```
+
+The released Linux build is made in the Steam Linux Runtime 4.0 SDK container, with SDL3, Tremor and mxml packaged in `lib/` beside the binary.
 
 ## Credits
 
