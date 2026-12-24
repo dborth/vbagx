@@ -23,6 +23,7 @@
 #include "menupopover.h"
 #include "menustyle.h"
 #include "menuart.h"
+#include "filelist.h"
 #include "menu.h"
 #include "input.h"
 #include "button_mapping.h"
@@ -376,7 +377,7 @@ class MappingView : public GuiOverlay
 
 		MappingView(int hw, bool selectWii = false);
 
-		GuiTextButton& backButton() { return *backBtn; }
+		MenuCompactButton& backButton() { return *backBtn; }
 		GuiTextButton& resetButton() { return *resetBtn; }
 		//!Whether a row was clicked since the last call; `index` is its btnmap index
 		bool takeRow(int& index)
@@ -414,7 +415,7 @@ class MappingView : public GuiOverlay
 		std::vector<std::pair<int, GuiCard*>> rows;		// btnmap index, row
 		std::vector<bool> rowOnLeft;
 		std::vector<std::vector<int>> wiiSpots;		// when the rows are a game's controls: the controls each is on, by row index
-		GuiTextButton * backBtn;
+		MenuCompactButton * backBtn;
 		GuiTextButton * resetBtn;
 		GuiCard * usingChip;
 		GuiCard * wiiCard;		// the Match Wii Controls switch, when the game has them
@@ -715,8 +716,8 @@ MappingView::MappingView(int hw, bool selectWii) :
 	body.add(panel);
 
 	// ---- footer: Back at the left (the logo is at the right)
-	GuiTextButton& back = ui.button(Tr("Go Back")).size(MenuPageBtnW(110), 44).fontSize(20).style(MenuBarButtonStyle()).litTextColor(MenuPaletteCurrent().text);
-	back.setTrigger(1, &cancel);
+	GuiImageData& iconBack = ui.own<GuiImageData>(icon_back_png);
+	MenuCompactButton& back = ui.make<MenuCompactButton>("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0, &cancel);
 	backBtn = &back;
 	GuiLayout& footer = ui.row().size(sw, MENU_BAR_BOTTOM_H).pad(margin, 0).gap(14).align(LAYOUT_ALIGN::CENTRE)
 		.add(back);
