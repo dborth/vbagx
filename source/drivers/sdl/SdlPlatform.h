@@ -8,6 +8,7 @@
 #include "SdlAudioDriver.h"
 #include "SdlVideoDriver.h"
 #include "SdlInputDriver.h"
+#include "SdlGamescopeTouch.h"
 #include "SdlFileSystemDriver.h"
 #include "SdlThreadDriver.h"
 #include "SdlLoggerStderr.h"
@@ -58,4 +59,5 @@ class SdlPlatform : public Platform
 		SdlThreadDriver* threadDriver = nullptr;
 		Logger* logger = nullptr;
 		bool sdlOpen = false;
+		SdlGamescopeTouch gamescopeTouch;
 };

@@ -49,8 +49,6 @@ static float ReadAxis(SDL_Gamepad * pad, SDL_GamepadAxis axis) {
 
 // How far a stick is pushed for the pad to count as in use
 static const float kStickUsed = 0.5f;
-// Touch id of a left mouse button taken as a finger; no finger has this one
-static const int32_t kMouseTouchId = 0x7FFFFFF0;
 // How often the handheld's battery is read, which reads files
 static const uint64_t kBatteryIntervalMs = 1000;
 
@@ -70,8 +68,8 @@ static void ReadBoardVendor(char * out, size_t size) {
 
 SdlInputDriver::SdlInputDriver()
 	: machineHasBattery(false), handheldBattery(0), handheldCharging(false), batteryCheckedMs(0),
-	  keysHeld(0), keyboardHeld(0), menuKeyboardHeld(0), mouseActive(false), mouseX(0.0f), mouseY(0.0f),
-	  mouseLeft(false), mouseRight(false), hoverMoves(0), leftIsTouch(false), wheelAccum(0.0f), wheelNotches(0), wheelHeld(0), motionPad(nullptr), motionKeepAlive(0)
+	  keysHeld(0), keyboardHeld(0), mouseActive(false), mouseX(0.0f), mouseY(0.0f),
+	  mouseLeft(false), mouseRight(false), wheelAccum(0.0f), wheelNotches(0), wheelHeld(0), motionPad(nullptr), motionKeepAlive(0)
 {
 	boardVendor[0] = '\0';
 	for (int i = 0; i < kChannels; i++) {
@@ -208,60 +206,65 @@ void SdlInputDriver::handleEvent(const SDL_Event & event) {
 			closeGamepad(event.gdevice.which);
 			break;
 
-		case SDL_EVENT_FINGER_DOWN:
-		case SDL_EVENT_FINGER_MOTION: {
-			Finger * slot = nullptr;
-			for (int i = 0; i < kMaxTouches; i++)
-				if (fingers[i].down && fingers[i].id == event.tfinger.fingerID) { slot = &fingers[i]; break; }
+		case SDL_EVENT_FINGER_DOWN: {
+			Finger * slot = findFinger(event.tfinger.fingerID);
 			if (!slot)
 				for (int i = 0; i < kMaxTouches; i++)
 					if (!fingers[i].down) { slot = &fingers[i]; break; }
 			if (slot) {
+				*slot = Finger();
 				slot->id = event.tfinger.fingerID;
 				slot->x = event.tfinger.x;
 				slot->y = event.tfinger.y;
 				slot->down = true;
 			}
+			// The touch is the pointer now; a mouse left showing would come back under it
+			mouseActive = false;
 			break;
 		}
-		case SDL_EVENT_FINGER_UP:
+		case SDL_EVENT_FINGER_MOTION: {
+			Finger * finger = findFinger(event.tfinger.fingerID);
+			if (finger && !finger->lifted) {
+				finger->x = event.tfinger.x;
+				finger->y = event.tfinger.y;
+			}
+			break;
+		}
+		case SDL_EVENT_FINGER_UP: {
+			Finger * finger = findFinger(event.tfinger.fingerID);
+			if (finger) {
+				// A quick tap can go down and up between two updates: it is held until it has been seen
+				if (finger->sampled)
+					finger->down = false;
+				else
+					finger->lifted = true;
+			}
+			break;
+		}
+		// A touch that was taken away, not lifted, must not tap
 		case SDL_EVENT_FINGER_CANCELED:
-			for (int i = 0; i < kMaxTouches; i++)
-				if (fingers[i].down && fingers[i].id == event.tfinger.fingerID)
-					fingers[i].down = false;
+		case SDL_EVENT_WINDOW_FOCUS_LOST:
+			cancelTouches();
 			break;
 
 		case SDL_EVENT_MOUSE_MOTION:
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		case SDL_EVENT_MOUSE_BUTTON_UP: {
 			const bool motion = (event.type == SDL_EVENT_MOUSE_MOTION);
+			// A finger is only ever a finger (see the finger events above)
+			if ((motion ? event.motion.which : event.button.which) == SDL_TOUCH_MOUSEID)
+				break;
 			if (!motion) {
-				const bool down = event.button.down;
-				if (event.button.button == SDL_BUTTON_LEFT) {
-					// A finger on a screen that SDL hands over as a mouse (Steam's Game Mode) puts the pointer down
-					// where it touches, with no moving about first. A mouse that has been moved is not a finger.
-					if (down && !mouseLeft)
-						leftIsTouch = !mouseActive;
-					if (!down && leftIsTouch) {
-						// Lifted: no pointer stays behind where it touched
-						mouseActive = false;
-						hoverMoves = 0;
-					}
-					mouseLeft = down;
-					if (!down)
-						leftIsTouch = false;
-				}
-				if (event.button.button == SDL_BUTTON_RIGHT) mouseRight = down;
+				if (event.button.button == SDL_BUTTON_LEFT)  mouseLeft = event.button.down;
+				if (event.button.button == SDL_BUTTON_RIGHT) mouseRight = event.button.down;
 			}
 			SDL_Window * window = SDL_GetWindowFromID(motion ? event.motion.windowID : event.button.windowID);
 			int w = 0, h = 0;
 			if (window && SDL_GetWindowSize(window, &w, &h) && w > 0 && h > 0) {
 				mouseX = (motion ? event.motion.x : event.button.x) / (float)w;
 				mouseY = (motion ? event.motion.y : event.button.y) / (float)h;
-			}
-			// Moving with no button down is what makes it a pointer: a touch gives one jump, a mouse keeps moving
-			if (motion && !mouseLeft && !mouseRight && ++hoverMoves >= kHoverMoves)
 				mouseActive = true;
+			}
 			break;
 		}
 		case SDL_EVENT_MOUSE_WHEEL:
@@ -273,6 +276,19 @@ void SdlInputDriver::handleEvent(const SDL_Event & event) {
 		default:
 			break;
 	}
+}
+
+SdlInputDriver::Finger * SdlInputDriver::findFinger(SDL_FingerID id) {
+	for (int i = 0; i < kMaxTouches; i++)
+		if (fingers[i].down && fingers[i].id == id)
+			return &fingers[i];
+	return nullptr;
+}
+
+void SdlInputDriver::cancelTouches() {
+	for (int i = 0; i < kMaxTouches; i++)
+		fingers[i] = Finger();
+	touchTracker.reset();
 }
 
 uint32_t SdlInputDriver::readKeyboard() const {
@@ -522,9 +538,8 @@ void SdlInputDriver::update() {
 	const float deltaTime = platform->getVideo()->getDeltaTime();
 	updateHandheldPower();
 
-	// Touch belongs to channel 0. Every contact goes to the tracker, which follows the first finger.
-	// With no finger down, a mouse button that is really a finger (see handleEvent) counts as one
-	TouchSample samples[kMaxTouches + 1];
+	// Touch belongs to channel 0. Every contact goes to the tracker, which follows the first finger
+	TouchSample samples[kMaxTouches];
 	int sampleCount = 0;
 	for (int k = 0; k < kMaxTouches; k++) {
 		if (!fingers[k].down)
@@ -532,17 +547,13 @@ void SdlInputDriver::update() {
 		TouchSample & s = samples[sampleCount++];
 		s.id = (int32_t)(fingers[k].id & 0x7FFFFFFF);
 		TouchMapToCanvas(fingers[k].x, fingers[k].y, 1.0f, 1.0f, platform->getVideo()->getView(), s.x, s.y);
-	}
-	const bool mouseIsFinger = (sampleCount == 0 && mouseLeft && leftIsTouch);
-	if (mouseIsFinger) {
-		TouchSample & s = samples[sampleCount++];
-		s.id = kMouseTouchId;
-		TouchMapToCanvas(mouseX, mouseY, 1.0f, 1.0f, platform->getVideo()->getView(), s.x, s.y);
+		fingers[k].sampled = true;
+		if (fingers[k].lifted)
+			fingers[k].down = false; // gone at the next update
 	}
 	const TouchPoint touchPoint = touchTracker.update(samples, sampleCount);
 
-	// Keyboard keys held and the mouse buttons, as one profile on channel 0. A game can map every one of them. The
-	// menus do not see a finger as a left click: the touch above gives them its tap and its drags
+	// Keyboard keys held and the mouse buttons, as one profile on channel 0
 	const uint32_t keysNow = readKeyboard();
 	const uint32_t keysDown = keysNow & ~keysHeld;
 	keysHeld = keysNow;
@@ -552,10 +563,6 @@ void SdlInputDriver::update() {
 	const uint32_t keyboardDown = keyboardNow & ~keyboardHeld;
 	const uint32_t keyboardUp = keyboardHeld & ~keyboardNow;
 	keyboardHeld = keyboardNow;
-	const uint32_t menuNow = keysNow | (leftIsTouch ? 0u : leftA) | rightB;
-	const uint32_t menuDown = menuNow & ~menuKeyboardHeld;
-	const uint32_t menuUp = menuKeyboardHeld & ~menuNow;
-	menuKeyboardHeld = menuNow;
 
 	// The wheel steps through a menu one notch at a time, with a frame between notches so each is a press of its own.
 	// It goes to the menus only: a game cannot map it
@@ -656,16 +663,9 @@ void SdlInputDriver::update() {
 		// Merge the aggregate state: for each stick value the profile with the largest magnitude wins
 		for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++) {
 			if (!padData.hw_connected[hw]) continue;
-			if (hw == INPUT_HW_KEYBOARD) {
-				// What the menus see of the keyboard and mouse (and of the wheel, below)
-				padData.buttons_d |= menuDown;
-				padData.buttons_h |= menuNow;
-				padData.buttons_r |= menuUp;
-			} else {
-				padData.buttons_d |= padData.hw_buttons_d[hw];
-				padData.buttons_h |= padData.hw_buttons_h[hw];
-				padData.buttons_r |= padData.hw_buttons_r[hw];
-			}
+			padData.buttons_d |= padData.hw_buttons_d[hw];
+			padData.buttons_h |= padData.hw_buttons_h[hw];
+			padData.buttons_r |= padData.hw_buttons_r[hw];
 			if (std::abs(padData.hw_stickX[hw]) > std::abs(padData.stickX))          padData.stickX = padData.hw_stickX[hw];
 			if (std::abs(padData.hw_stickY[hw]) > std::abs(padData.stickY))          padData.stickY = padData.hw_stickY[hw];
 			if (std::abs(padData.hw_substickX[hw]) > std::abs(padData.substickX))    padData.substickX = padData.hw_substickX[hw];
