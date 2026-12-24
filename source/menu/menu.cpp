@@ -434,7 +434,7 @@ static void CreditsWindow()
 	MenuDialogShape creditsBoxImg(MENU_CREDITS_W, MENU_CREDITS_H, MENU_CREDITS_HEADER_H);
 	creditsWindowBox.append(&creditsBoxImg);
 
-	int numEntries = 21;
+	int numEntries = 22;
 	GuiText * txt[numEntries];
 
 	// the title sits on the dialog's chrome band, so it is white; the credits start below the band
@@ -449,19 +449,21 @@ static void CreditsWindow()
 	txt[i] = new GuiText("Main developer");
 	txt[i]->setPosition(40,y); i++;
 	txt[i] = new GuiText("Daryl Borth");
-	txt[i]->setPosition(250,y); i++; y+=48;
+	txt[i]->setPosition(250,y); i++; y+=40;
 
 	txt[i] = new GuiText("Additional coding");
 	txt[i]->setPosition(40,y); i++;
 	txt[i] = new GuiText("Zopenko, Glitch, libertyernie");
 	txt[i]->setPosition(250,y); i++; y+=24;
-	txt[i] = new GuiText("cebolleto, bgK, Carl Kenner, dancinninjac");
-	txt[i]->setPosition(250,y); i++; y+=48;
+	txt[i] = new GuiText("cebolleto, bgK, Carl Kenner");
+	txt[i]->setPosition(250,y); i++; y+=24;
+	txt[i] = new GuiText("dancinninjac");
+	txt[i]->setPosition(250,y); i++; y+=36;
 
 	txt[i] = new GuiText("Menu sound");
 	txt[i]->setPosition(40,y); i++;
 	txt[i] = new GuiText("Peter de Man");
-	txt[i]->setPosition(250,y); i++; y+=32;
+	txt[i]->setPosition(250,y); i++; y+=30;
 
 	txt[i] = new GuiText("VBA GameCube");
 	txt[i]->setPosition(40,y); i++;
@@ -1955,7 +1957,7 @@ static int MenuGame()
 	GuiTrigger trigEsc; // the keyboard's Esc opens this page, and closes it again (Linux)
 	trigEsc.setButtonOnlyTrigger(-1, INPUT_BTN_ESCAPE);
 
-	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -MenuTileStep(), 138);
+	MenuLargeButton mappingBtn("Button Mappings", &iconMappings, -MenuTileStep(), 142);
 
 	// While a game's own Wii controls are replacing the mappings, the button wears a small badge saying so
 	#ifndef HW_DOL
@@ -1968,9 +1970,9 @@ static int MenuGame()
 	else
 		mappingBtn.setIcon(&mappingBtn.iconImg); // the badge took the art as its child: give it back
 
-	MenuLargeButton saveBtn("Saves", &iconSave, 0, 138);
+	MenuLargeButton saveBtn("Saves", &iconSave, 0, 142);
 
-	MenuLargeButton resetBtn("Reset", &iconReset, MenuTileStep(), 138);
+	MenuLargeButton resetBtn("Reset", &iconReset, MenuTileStep(), 142);
 
 	// Second row: Game Settings. (Match Wii Controls lives on the Button Mappings screen, next to what it replaces.)
 	GuiImageData iconGameSettings(icon_game_settings_png);
@@ -2853,7 +2855,7 @@ static int MenuGameSaves()
 		"Picks up exactly where you left off, as if you never turned the console off.",
 		"Like a real console: the game's own save is kept for you, and the game starts fresh each time.",
 		"Nothing is saved or loaded unless you do it yourself." };
-	GuiText modeLabelTxt("Save Mode", 11, (PixelColor){90, 90, 90, 255});
+	GuiText modeLabelTxt("SAVE MODE", 11, (PixelColor){90, 90, 90, 255});
 	modeLabelTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::MIDDLE);
 	modeLabelTxt.setPosition(22, -8);
 	GuiText modeValueTxt(modeNames[EmuSettings.saveMode], 16, (PixelColor){0, 0, 0, 255});
@@ -3369,9 +3371,9 @@ static int MenuGameSettings()
 	GuiTrigger trigHome;
 	trigHome.setButtonOnlyTrigger(-1, INPUT_BTN_HOME);
 
-	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -MenuTileStep() / 2, 108);
+	MenuLargeButton emulationBtn("Emulation", &iconEmulation, -MenuTileStep() / 2, 112);
 
-	MenuLargeButton videoBtn("Video", &iconVideo, MenuTileStep() / 2, 108);
+	MenuLargeButton videoBtn("Video", &iconVideo, MenuTileStep() / 2, 112);
 
 	MenuLargeButton screenshotBtn("Screenshot", &iconScreenshot, -MenuTileStep() / 2, 244);
 	
@@ -4130,9 +4132,9 @@ static int MenuSettings()
 	GuiImageData iconNetwork(icon_settings_network_png);
 	GuiImageData iconCredits(icon_credits_png);
 
-	MenuLargeButton storageBtn("Storage", &iconFile, -MenuTileStep() / 2, 108);
+	MenuLargeButton storageBtn("Storage", &iconFile, -MenuTileStep() / 2, 112);
 
-	MenuLargeButton menuBtn("Menu", &iconMenu, MenuTileStep() / 2, 108);
+	MenuLargeButton menuBtn("Menu", &iconMenu, MenuTileStep() / 2, 112);
 
 	MenuLargeButton networkBtn("Network Share", &iconNetwork, -MenuTileStep() / 2, 244);
 
