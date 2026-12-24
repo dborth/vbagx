@@ -180,12 +180,22 @@ class ControllerStatus
 		{
 			// the GamePad is always channel 0's DRC profile; it has its own column
 			const InputPadData& drc = controller[0]->getPadData();
+#ifdef __linux__
+			// A handheld's own controls take that column. They are not a player: they ride on channel 0
+			// beside any external pad, and show the machine's battery, plugged in when it is charging
+			const bool here = drc.handheld;
+			const uint32_t gamepadLevel = drc.handheld_battery_level;
+			const bool gamepadCharging = drc.handheld_charging;
+#else
 			const bool here = drc.hw_connected[INPUT_HW_DRC];
+			const uint32_t gamepadLevel = drc.hw_battery_level[INPUT_HW_DRC];
+			const bool gamepadCharging = drc.hw_charging[INPUT_HW_DRC];
+#endif
 			const bool column = DRC_ALWAYS || here;
 			if(column != drcColumn)
 				layout(column);
 			if(column)
-				apply(*badge[0], here ? GAMEPAD : NONE, here ? Segments(drc.hw_battery_level[INPUT_HW_DRC]) : -1, here && drc.hw_charging[INPUT_HW_DRC]);
+				apply(*badge[0], here ? GAMEPAD : NONE, here ? Segments(gamepadLevel) : -1, here && gamepadCharging);
 			else
 				hide(*badge[0]);
 
@@ -204,8 +214,9 @@ class ControllerStatus
 				else if(pad.hw_connected[INPUT_HW_WIIMOTE]) kind = WIIMOTE;
 				else if(pad.hw_connected[INPUT_HW_GAMECUBE]) kind = GAMECUBE;
 #ifdef __linux__
-				// Any SDL gamepad has the Pro Controller's look. The keyboard has no badge
-				else if(pad.hw_connected[INPUT_HW_GAMEPAD]) kind = PRO;
+				// Any external SDL gamepad has the Pro Controller's look. The handheld's own controls have the
+				// GamePad column and the keyboard has no badge
+				else if(pad.external_pad) kind = PRO;
 #endif
 
 				// Every Wiimote-based controller reports the battery of the Wiimote it rides on
@@ -223,7 +234,7 @@ class ControllerStatus
 				}
 #endif
 #ifdef __linux__
-				if(pad.hw_connected[INPUT_HW_GAMEPAD] && kind == PRO)
+				if(pad.external_pad && kind == PRO)
 				{
 					// SDL says nothing about the battery of a wired pad: level 0 with no charge is no information
 					batteryHw = INPUT_HW_GAMEPAD;

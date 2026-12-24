@@ -6,8 +6,11 @@
 #include "SdlInputDriver.h"
 #include "SdlPlatform.h"
 #include "../InputController.h"
+#include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
+#include <vector>
 
 // SDL reports sticks as signed 16 bit
 static const float kStickMax = 32767.0f;
@@ -44,10 +47,36 @@ static float ReadAxis(SDL_Gamepad * pad, SDL_GamepadAxis axis) {
 	return clampf(SDL_GetGamepadAxis(pad, axis) / kStickMax, -1.0f, 1.0f);
 }
 
+// How far a stick is pushed for the pad to count as in use
+static const float kStickUsed = 0.5f;
+// Touch id of a left mouse button taken as a finger; no finger has this one
+static const int32_t kMouseTouchId = 0x7FFFFFF0;
+// How often the handheld's battery is read, which reads files
+static const uint64_t kBatteryIntervalMs = 1000;
+
+// The machine's DMI vendor ("Valve" on a Steam Deck), empty if the system does not say
+static void ReadBoardVendor(char * out, size_t size) {
+	out[0] = '\0';
+	FILE * f = fopen("/sys/class/dmi/id/sys_vendor", "r");
+	if (!f)
+		return;
+	if (fgets(out, (int)size, f)) {
+		size_t n = strlen(out);
+		while (n > 0 && (out[n - 1] == '\n' || out[n - 1] == '\r' || out[n - 1] == ' '))
+			out[--n] = '\0';
+	}
+	fclose(f);
+}
+
 SdlInputDriver::SdlInputDriver()
-	: keysHeld(0), keyboardHeld(0), mouseActive(false), mouseX(0.0f), mouseY(0.0f), mouseLeft(false), mouseRight(false), motionPad(nullptr), motionKeepAlive(0)
+	: machineHasBattery(false), handheldBattery(0), handheldCharging(false), batteryCheckedMs(0),
+	  keysHeld(0), keyboardHeld(0), menuKeyboardHeld(0), mouseActive(false), mouseX(0.0f), mouseY(0.0f),
+	  mouseLeft(false), mouseRight(false), hoverMoves(0), leftIsTouch(false), wheelAccum(0.0f), wheelNotches(0), wheelHeld(0), motionPad(nullptr), motionKeepAlive(0)
 {
+	boardVendor[0] = '\0';
 	for (int i = 0; i < kChannels; i++) {
+		channelHeld[i] = 0;
+		handheldLastUsed[i] = false;
 		vibLastOn[i] = false;
 		rumbleRequest[i] = false;
 		menuRumbleFrames[i] = 0;
@@ -73,14 +102,28 @@ void SdlInputDriver::init() {
 	SDL_InitSubSystem(SDL_INIT_GAMEPAD);
 	SDL_InitSubSystem(SDL_INIT_EVENTS);
 
-	// Pads that are plugged in already. SDL also queues an event for each, and openGamepad() ignores one it has
+	// What decides whether a pad is the handheld's own (see SdlInputAssign.h)
+	ReadBoardVendor(boardVendor, sizeof(boardVendor));
+	const SDL_PowerState power = SDL_GetPowerInfo(nullptr, nullptr);
+	machineHasBattery = (power == SDL_POWERSTATE_ON_BATTERY || power == SDL_POWERSTATE_CHARGING || power == SDL_POWERSTATE_CHARGED);
+
+	// Pads that are plugged in already, in the order Steam numbers them (the player index SDL gets from
+	// Steam's slots), or as SDL lists them. SDL also queues an event for each, and openGamepad() ignores one it has
 	int count = 0;
 	SDL_JoystickID * ids = SDL_GetGamepads(&count);
 	if (ids) {
-		for (int i = 0; i < count; i++)
-			openGamepad(ids[i]);
+		std::vector<SDL_JoystickID> order(ids, ids + count);
 		SDL_free(ids);
+		std::stable_sort(order.begin(), order.end(), [](SDL_JoystickID a, SDL_JoystickID b) {
+			int pa = SDL_GetGamepadPlayerIndexForID(a), pb = SDL_GetGamepadPlayerIndexForID(b);
+			if (pa < 0) pa = 0x7FFFFFFF;	// a pad with no player number goes after the ones that have
+			if (pb < 0) pb = 0x7FFFFFFF;
+			return pa < pb;
+		});
+		for (size_t i = 0; i < order.size(); i++)
+			openGamepad(order[i]);
 	}
+	updateHandheldPower();
 	InitUserInputControllers();
 }
 
@@ -92,41 +135,67 @@ void SdlInputDriver::shutdown() {
 			SDL_CloseGamepad(pads[i].gamepad);
 		pads[i] = Pad();
 	}
+	if (handheld.gamepad)
+		SDL_CloseGamepad(handheld.gamepad);
+	handheld = Pad();
+	assign.clear();
 	SDL_QuitSubSystem(SDL_INIT_GAMEPAD);
 }
 
-int SdlInputDriver::channelOf(SDL_JoystickID id) const {
-	for (int i = 0; i < kChannels; i++)
-		if (pads[i].gamepad && pads[i].id == id)
-			return i;
-	return -1;
-}
-
 void SdlInputDriver::openGamepad(SDL_JoystickID id) {
-	if (channelOf(id) >= 0)
+	if (assign.channelOfExternal(id) >= 0 || assign.isHandheld(id))
 		return;
-	for (int i = 0; i < kChannels; i++) {
-		if (pads[i].gamepad)
-			continue;
+
+	// Under Steam Input, SDL reports the vendor and product of the device behind Steam's virtual pad
+	const bool own = SdlInputAssign::IsHandheld(SDL_GetGamepadVendorForID(id), SDL_GetGamepadProductForID(id),
+		boardVendor[0] ? boardVendor : nullptr, machineHasBattery);
+	if (own && assign.setHandheld(id)) {
 		SDL_Gamepad * gamepad = SDL_OpenGamepad(id);
-		if (!gamepad)
+		if (!gamepad) {
+			assign.removeHandheld(id);
 			return;
-		pads[i].gamepad = gamepad;
-		pads[i].id = id;
-		pads[i].held = 0;
+		}
+		handheld.gamepad = gamepad;
+		handheld.id = id;
+		handheld.held = 0;
+		handheldLastUsed[0] = false;
 		return;
 	}
-	// All four channels are taken: this pad stays unused until one is free and it is plugged in again
+
+	// An external pad takes the lowest free channel and keeps it while it is connected. With all
+	// four taken it stays unused until one is free and it is plugged in again
+	const int channel = assign.addExternal(id);
+	if (channel < 0)
+		return;
+	SDL_Gamepad * gamepad = SDL_OpenGamepad(id);
+	if (!gamepad) {
+		assign.removeExternal(id);
+		return;
+	}
+	pads[channel].gamepad = gamepad;
+	pads[channel].id = id;
+	pads[channel].held = 0;
+	handheldLastUsed[channel] = false;
 }
 
 void SdlInputDriver::closeGamepad(SDL_JoystickID id) {
-	const int channel = channelOf(id);
+	if (assign.removeHandheld(id)) {
+		if (handheld.gamepad == motionPad)
+			motionPad = nullptr;
+		SDL_CloseGamepad(handheld.gamepad);
+		handheld = Pad();
+		handheldLastUsed[0] = false;
+		vibLastOn[0] = false;
+		return;
+	}
+	const int channel = assign.removeExternal(id);
 	if (channel < 0)
 		return;
 	if (pads[channel].gamepad == motionPad)
 		motionPad = nullptr;
 	SDL_CloseGamepad(pads[channel].gamepad);
 	pads[channel] = Pad();
+	handheldLastUsed[channel] = (channel == 0 && handheld.gamepad);
 	vibLastOn[channel] = false;
 }
 
@@ -165,21 +234,42 @@ void SdlInputDriver::handleEvent(const SDL_Event & event) {
 		case SDL_EVENT_MOUSE_MOTION:
 		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 		case SDL_EVENT_MOUSE_BUTTON_UP: {
-			if (event.type != SDL_EVENT_MOUSE_MOTION) {
-				if (event.button.button == SDL_BUTTON_LEFT)  mouseLeft = event.button.down;
-				if (event.button.button == SDL_BUTTON_RIGHT) mouseRight = event.button.down;
+			const bool motion = (event.type == SDL_EVENT_MOUSE_MOTION);
+			if (!motion) {
+				const bool down = event.button.down;
+				if (event.button.button == SDL_BUTTON_LEFT) {
+					// A finger on a screen that SDL hands over as a mouse (Steam's Game Mode) puts the pointer down
+					// where it touches, with no moving about first. A mouse that has been moved is not a finger.
+					if (down && !mouseLeft)
+						leftIsTouch = !mouseActive;
+					if (!down && leftIsTouch) {
+						// Lifted: no pointer stays behind where it touched
+						mouseActive = false;
+						hoverMoves = 0;
+					}
+					mouseLeft = down;
+					if (!down)
+						leftIsTouch = false;
+				}
+				if (event.button.button == SDL_BUTTON_RIGHT) mouseRight = down;
 			}
-			SDL_Window * window = SDL_GetWindowFromID(event.type == SDL_EVENT_MOUSE_MOTION ? event.motion.windowID : event.button.windowID);
+			SDL_Window * window = SDL_GetWindowFromID(motion ? event.motion.windowID : event.button.windowID);
 			int w = 0, h = 0;
 			if (window && SDL_GetWindowSize(window, &w, &h) && w > 0 && h > 0) {
-				const float x = (event.type == SDL_EVENT_MOUSE_MOTION) ? event.motion.x : event.button.x;
-				const float y = (event.type == SDL_EVENT_MOUSE_MOTION) ? event.motion.y : event.button.y;
-				mouseX = x / (float)w;
-				mouseY = y / (float)h;
-				mouseActive = true;
+				mouseX = (motion ? event.motion.x : event.button.x) / (float)w;
+				mouseY = (motion ? event.motion.y : event.button.y) / (float)h;
 			}
+			// Moving with no button down is what makes it a pointer: a touch gives one jump, a mouse keeps moving
+			if (motion && !mouseLeft && !mouseRight && ++hoverMoves >= kHoverMoves)
+				mouseActive = true;
 			break;
 		}
+		case SDL_EVENT_MOUSE_WHEEL:
+			// Up the wheel is up the menu. Counted in whole notches, a few at most
+			wheelAccum += (event.wheel.direction == SDL_MOUSEWHEEL_FLIPPED) ? -event.wheel.y : event.wheel.y;
+			while (wheelAccum >= 1.0f)  { wheelAccum -= 1.0f; if (wheelNotches < 8)  wheelNotches++; }
+			while (wheelAccum <= -1.0f) { wheelAccum += 1.0f; if (wheelNotches > -8) wheelNotches--; }
+			break;
 		default:
 			break;
 	}
@@ -212,6 +302,50 @@ uint32_t SdlInputDriver::readKeyboard() const {
 	return mask;
 }
 
+// One pad's buttons and sticks for this frame. `used` is set when it was pressed, pushed or let go of
+void SdlInputDriver::readPad(Pad & pad, Sample & out) const {
+	SDL_Gamepad * gamepad = pad.gamepad;
+	uint32_t held = MapGamepad(gamepad);
+	const float triggerL = clampf(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / kStickMax, 0.0f, 1.0f);
+	const float triggerR = clampf(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / kStickMax, 0.0f, 1.0f);
+	if (triggerL > kTriggerPress) held |= INPUT_TRIGGER_ZL;
+	if (triggerR > kTriggerPress) held |= INPUT_TRIGGER_ZR;
+
+	out.held = held;
+	// SDL's sticks have +Y pointing down; libgui's point up
+	out.stickX = ReadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
+	out.stickY = -ReadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
+	out.substickX = ReadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
+	out.substickY = -ReadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+	out.used = (held != pad.held) ||
+		std::fabs(out.stickX) > kStickUsed || std::fabs(out.stickY) > kStickUsed ||
+		std::fabs(out.substickX) > kStickUsed || std::fabs(out.substickY) > kStickUsed;
+}
+
+// The pad a channel's rumble goes to: the external pad, unless the handheld's own controls were used last
+SDL_Gamepad * SdlInputDriver::rumbleTarget(int channel) const {
+	SDL_Gamepad * external = pads[channel].gamepad;
+	SDL_Gamepad * own = (channel == 0) ? handheld.gamepad : nullptr;
+	if (external && own)
+		return handheldLastUsed[channel] ? own : external;
+	return external ? external : own;
+}
+
+// The handheld's battery is the machine's. SDL says nothing about the battery of a pad that Steam presents, and a
+// docked handheld is charging, which is what the plugged-in look is for
+void SdlInputDriver::updateHandheldPower() {
+	const uint64_t now = SDL_GetTicks();
+	if (batteryCheckedMs != 0 && now - batteryCheckedMs < kBatteryIntervalMs)
+		return;
+	batteryCheckedMs = now ? now : 1;
+	int percent = -1;
+	const SDL_PowerState power = SDL_GetPowerInfo(nullptr, &percent);
+	handheldCharging = (power == SDL_POWERSTATE_CHARGING || power == SDL_POWERSTATE_CHARGED);
+	if (power == SDL_POWERSTATE_CHARGED)
+		percent = 100;
+	handheldBattery = (percent < 0) ? 0 : (percent > 100 ? 100 : (uint32_t)percent);
+}
+
 void SdlInputDriver::setRumble(int channel, bool rumble) {
 	if (channel >= 0 && channel < kChannels && rumble)
 		rumbleRequest[channel] = true;
@@ -233,9 +367,16 @@ void SdlInputDriver::requestMotion() {
 
 // Turns player 1's accelerometer on or off. A pad without one is left alone
 void SdlInputDriver::setMotion(bool on) {
-	SDL_Gamepad * wanted = on ? pads[0].gamepad : nullptr;
-	if (wanted && !SDL_GamepadHasSensor(wanted, SDL_SENSOR_ACCEL))
-		wanted = nullptr;
+	// Player 1's: the external pad's if it has one, else the handheld's own
+	SDL_Gamepad * wanted = nullptr;
+	if (on) {
+		for (SDL_Gamepad * candidate : { pads[0].gamepad, handheld.gamepad }) {
+			if (candidate && SDL_GamepadHasSensor(candidate, SDL_SENSOR_ACCEL)) {
+				wanted = candidate;
+				break;
+			}
+		}
+	}
 	if (wanted == motionPad)
 		return;
 	if (motionPad)
@@ -280,15 +421,20 @@ void SdlInputDriver::pulse(int channel, Haptic kind, uint32_t) {
 }
 
 void SdlInputDriver::setVibration(int channel, bool on, float amplitude) {
-	if (!pads[channel].gamepad || (!on && !vibLastOn[channel]))
+	SDL_Gamepad * target = rumbleTarget(channel);
+	if (!target || (!on && !vibLastOn[channel]))
 		return;
 	if (on) {
 		const uint16_t strength = (uint16_t)(clampf(amplitude, 0.0f, 1.0f) * 65535.0f);
 		// A short duration, renewed every frame while it is wanted: if the app stops calling,
 		// the motor stops by itself
-		SDL_RumbleGamepad(pads[channel].gamepad, strength, strength, 100);
+		SDL_RumbleGamepad(target, strength, strength, 100);
 	} else {
-		SDL_RumbleGamepad(pads[channel].gamepad, 0, 0, 0);
+		// Either pad may have been the one running when the other was used
+		if (pads[channel].gamepad)
+			SDL_RumbleGamepad(pads[channel].gamepad, 0, 0, 0);
+		if (channel == 0 && handheld.gamepad)
+			SDL_RumbleGamepad(handheld.gamepad, 0, 0, 0);
 	}
 	vibLastOn[channel] = on;
 }
@@ -374,9 +520,11 @@ void SdlInputDriver::update() {
 	static_cast<SdlPlatform *>(platform)->pumpEvents();
 
 	const float deltaTime = platform->getVideo()->getDeltaTime();
+	updateHandheldPower();
 
-	// Touch belongs to channel 0. Every contact goes to the tracker, which follows the first finger
-	TouchSample samples[kMaxTouches];
+	// Touch belongs to channel 0. Every contact goes to the tracker, which follows the first finger.
+	// With no finger down, a mouse button that is really a finger (see handleEvent) counts as one
+	TouchSample samples[kMaxTouches + 1];
 	int sampleCount = 0;
 	for (int k = 0; k < kMaxTouches; k++) {
 		if (!fingers[k].down)
@@ -385,16 +533,42 @@ void SdlInputDriver::update() {
 		s.id = (int32_t)(fingers[k].id & 0x7FFFFFFF);
 		TouchMapToCanvas(fingers[k].x, fingers[k].y, 1.0f, 1.0f, platform->getVideo()->getView(), s.x, s.y);
 	}
+	const bool mouseIsFinger = (sampleCount == 0 && mouseLeft && leftIsTouch);
+	if (mouseIsFinger) {
+		TouchSample & s = samples[sampleCount++];
+		s.id = kMouseTouchId;
+		TouchMapToCanvas(mouseX, mouseY, 1.0f, 1.0f, platform->getVideo()->getView(), s.x, s.y);
+	}
 	const TouchPoint touchPoint = touchTracker.update(samples, sampleCount);
 
-	// Keyboard keys held and the mouse buttons, as one profile on channel 0
+	// Keyboard keys held and the mouse buttons, as one profile on channel 0. A game can map every one of them. The
+	// menus do not see a finger as a left click: the touch above gives them its tap and its drags
 	const uint32_t keysNow = readKeyboard();
 	const uint32_t keysDown = keysNow & ~keysHeld;
 	keysHeld = keysNow;
-	const uint32_t keyboardNow = keysNow | (mouseLeft ? INPUT_BTN_A : 0u) | (mouseRight ? INPUT_BTN_B : 0u);
+	const uint32_t leftA = mouseLeft ? (uint32_t)INPUT_BTN_A : 0u;
+	const uint32_t rightB = mouseRight ? (uint32_t)INPUT_BTN_B : 0u;
+	const uint32_t keyboardNow = keysNow | leftA | rightB;
 	const uint32_t keyboardDown = keyboardNow & ~keyboardHeld;
 	const uint32_t keyboardUp = keyboardHeld & ~keyboardNow;
 	keyboardHeld = keyboardNow;
+	const uint32_t menuNow = keysNow | (leftIsTouch ? 0u : leftA) | rightB;
+	const uint32_t menuDown = menuNow & ~menuKeyboardHeld;
+	const uint32_t menuUp = menuKeyboardHeld & ~menuNow;
+	menuKeyboardHeld = menuNow;
+
+	// The wheel steps through a menu one notch at a time, with a frame between notches so each is a press of its own.
+	// It goes to the menus only: a game cannot map it
+	uint32_t wheelNow = 0;
+	if (wheelHeld == 0) {
+		if (wheelNotches > 0)      { wheelNow = INPUT_BTN_UP;   wheelNotches--; }
+		else if (wheelNotches < 0) { wheelNow = INPUT_BTN_DOWN; wheelNotches++; }
+	}
+	const uint32_t wheelDown = wheelNow & ~wheelHeld;
+	const uint32_t wheelUp = wheelHeld & ~wheelNow;
+	wheelHeld = wheelNow;
+	if (wheelNow != 0)
+		mouseActive = false;
 
 	const bool wantMotion = motionKeepAlive > 0;
 	if (wantMotion) motionKeepAlive--;
@@ -402,36 +576,53 @@ void SdlInputDriver::update() {
 
 	for (int i = 0; i < kChannels; i++) {
 		InputPadData padData;
-		SDL_Gamepad * gamepad = pads[i].gamepad;
+		Sample external, own;
+		const bool haveExternal = (pads[i].gamepad != nullptr);
+		const bool haveOwn = (i == 0 && handheld.gamepad != nullptr);
 
-		if (gamepad) {
+		if (haveExternal) readPad(pads[i], external);
+		if (haveOwn)      readPad(handheld, own);
+
+		if (haveExternal || haveOwn) {
 			const uint32_t hw = INPUT_HW_GAMEPAD;
 			padData.hw_connected[hw] = true;
 
-			float percent = 0.0f;
-			int battery = -1;
-			const SDL_PowerState power = SDL_GetGamepadPowerInfo(gamepad, &battery);
-			if (power == SDL_POWERSTATE_CHARGED) battery = 100;
-			if (battery >= 0) percent = (float)battery;
-			padData.hw_battery_level[hw] = (uint32_t)percent;
-			padData.hw_charging[hw] = (power == SDL_POWERSTATE_CHARGING);
-
-			const float triggerL = clampf(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFT_TRIGGER) / kStickMax, 0.0f, 1.0f);
-			const float triggerR = clampf(SDL_GetGamepadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) / kStickMax, 0.0f, 1.0f);
-			uint32_t held = MapGamepad(gamepad);
-			if (triggerL > kTriggerPress) held |= INPUT_TRIGGER_ZL;
-			if (triggerR > kTriggerPress) held |= INPUT_TRIGGER_ZR;
-
+			// One mapping serves both: buttons are combined, and each stick follows the one pushed further
+			const uint32_t held = external.held | own.held;
+			auto larger = [](float a, float b) { return std::fabs(b) > std::fabs(a) ? b : a; };
 			padData.hw_buttons_h[hw] = held;
-			padData.hw_buttons_d[hw] = held & ~pads[i].held;
-			padData.hw_buttons_r[hw] = pads[i].held & ~held;
-			pads[i].held = held;
+			padData.hw_buttons_d[hw] = held & ~channelHeld[i];
+			padData.hw_buttons_r[hw] = channelHeld[i] & ~held;
+			channelHeld[i] = held;
+			padData.hw_stickX[hw] = larger(external.stickX, own.stickX);
+			padData.hw_stickY[hw] = larger(external.stickY, own.stickY);
+			padData.hw_substickX[hw] = larger(external.substickX, own.substickX);
+			padData.hw_substickY[hw] = larger(external.substickY, own.substickY);
 
-			// SDL's sticks have +Y pointing down; libgui's point up
-			padData.hw_stickX[hw] = ReadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTX);
-			padData.hw_stickY[hw] = -ReadAxis(gamepad, SDL_GAMEPAD_AXIS_LEFTY);
-			padData.hw_substickX[hw] = ReadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTX);
-			padData.hw_substickY[hw] = -ReadAxis(gamepad, SDL_GAMEPAD_AXIS_RIGHTY);
+			// Rumble goes to whichever was used last
+			if (haveExternal && haveOwn) {
+				if (own.used) handheldLastUsed[i] = true;
+				if (external.used) handheldLastUsed[i] = false;
+			} else {
+				handheldLastUsed[i] = !haveExternal;
+			}
+			if (haveExternal) pads[i].held = external.held;
+			if (haveOwn)      handheld.held = own.held;
+
+			if (haveExternal) {
+				// The external pad's own battery, if it says (a wired pad does not: level 0 is no information)
+				int battery = -1;
+				const SDL_PowerState power = SDL_GetGamepadPowerInfo(pads[i].gamepad, &battery);
+				if (power == SDL_POWERSTATE_CHARGED) battery = 100;
+				padData.hw_battery_level[hw] = battery >= 0 ? (uint32_t)battery : 0u;
+				padData.hw_charging[hw] = (power == SDL_POWERSTATE_CHARGING);
+				padData.external_pad = true;
+			}
+			if (haveOwn) {
+				padData.handheld = true;
+				padData.handheld_battery_level = handheldBattery;
+				padData.handheld_charging = handheldCharging;
+			}
 
 			if (i == 0)
 				readMotion(padData);
@@ -439,6 +630,8 @@ void SdlInputDriver::update() {
 			// Using a pad puts the mouse pointer away
 			if (padData.hw_buttons_d[hw] != 0 && i == 0)
 				mouseActive = false;
+		} else {
+			channelHeld[i] = 0;
 		}
 
 		if (i == 0) {
@@ -463,14 +656,26 @@ void SdlInputDriver::update() {
 		// Merge the aggregate state: for each stick value the profile with the largest magnitude wins
 		for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++) {
 			if (!padData.hw_connected[hw]) continue;
-			padData.buttons_d |= padData.hw_buttons_d[hw];
-			padData.buttons_h |= padData.hw_buttons_h[hw];
-			padData.buttons_r |= padData.hw_buttons_r[hw];
+			if (hw == INPUT_HW_KEYBOARD) {
+				// What the menus see of the keyboard and mouse (and of the wheel, below)
+				padData.buttons_d |= menuDown;
+				padData.buttons_h |= menuNow;
+				padData.buttons_r |= menuUp;
+			} else {
+				padData.buttons_d |= padData.hw_buttons_d[hw];
+				padData.buttons_h |= padData.hw_buttons_h[hw];
+				padData.buttons_r |= padData.hw_buttons_r[hw];
+			}
 			if (std::abs(padData.hw_stickX[hw]) > std::abs(padData.stickX))          padData.stickX = padData.hw_stickX[hw];
 			if (std::abs(padData.hw_stickY[hw]) > std::abs(padData.stickY))          padData.stickY = padData.hw_stickY[hw];
 			if (std::abs(padData.hw_substickX[hw]) > std::abs(padData.substickX))    padData.substickX = padData.hw_substickX[hw];
 			if (std::abs(padData.hw_substickY[hw]) > std::abs(padData.substickY))    padData.substickY = padData.hw_substickY[hw];
 			padData.battery_level = padData.hw_battery_level[hw] > padData.battery_level ? padData.hw_battery_level[hw] : padData.battery_level;
+		}
+		if (i == 0) {
+			padData.buttons_d |= wheelDown;
+			padData.buttons_h |= wheelNow;
+			padData.buttons_r |= wheelUp;
 		}
 
 		// Touch belongs to channel 0 and stays out of the hardware profiles

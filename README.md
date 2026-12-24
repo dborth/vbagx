@@ -70,7 +70,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 [vbagx-gamecube]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-GameCube.zip
 [vbagx-wiiu]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-WiiU.zip
 [vbagx-switch]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Switch.zip
-[vbagx-linux]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Linux.zip
+[vbagx-linux]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Linux.tar.gz
 
 > The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via VC-style injection for GamePad support. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
@@ -290,15 +290,15 @@ The SD card and up to three USB drives (FAT32 and exFAT) are listed alongside an
 
 The Linux build runs on SteamOS and on any Linux desktop with Vulkan. It starts fullscreen at the desktop's resolution, or in a 1280x720 window if `LIBGUI_WINDOWED=1` is set, and **F11** switches between the two.
 
-1. Download the Linux build (`VisualBoyAdvanceGX-Linux.zip` above). It is for 64-bit x86 (x86_64) systems with glibc 2.38 or newer.
-2. Extract it to a folder of your choice. Keep the `lib/` folder next to `vbagx-linux`: it holds the libraries your system may not have (SDL3, Tremor and mxml).
-3. Run `./vbagx-linux`. If your unzip tool dropped the permission to run it, first use `chmod +x vbagx-linux`.
+1. Download the Linux build (`VisualBoyAdvanceGX-Linux.tar.gz` above). It is built for the current SteamOS, on 64-bit x86 (x86_64). Desktop distributions need glibc 2.41 or newer.
+2. Extract it to a folder of your choice, which makes a `vbagx` folder. Keep the `lib/` folder next to `vbagx-linux`: it holds the libraries your system may not have (SDL3, Tremor and mxml).
+3. Run `./vbagx-linux` from that folder.
 
 - **Starting a game.** `vbagx-linux` opens the game list. `vbagx-linux /path/to/game.gba` starts straight into that game; it must be in your home folder or on a removable drive. In Steam, add `vbagx-linux` as a non-Steam game and put the path in its launch options.
 - **Files.** Settings are in `~/.config/vbagx/`. Put your ROMs in `~/Games/GBA/`. Everything else is in `~/.local/share/vbagx/`: `saves/`, `cheats/`, `screenshots/`, `covers/`, `artwork/` and `borders/`. `XDG_CONFIG_HOME` and `XDG_DATA_HOME` are honoured when they point inside your home folder. ROMs can also be kept anywhere else in your home folder: browse to them, and the folder is remembered. A removable drive (an SD card or USB drive the system has mounted under `/run/media` or `/media`) is listed as a storage device, up to three at a time, and is read for games and saves like the SD card is, using a `vbagx/` folder at its root (ROMs in `vbagx/roms/`). Snapshots are interchangeable with the other versions.
-- **Controllers.** Any gamepad SDL knows works, including the Steam Input virtual gamepad. A gamepad has its own button mappings (**Gamepad**); the defaults put B on the left face button, A on the bottom one, L and R on the shoulder buttons, Select on Back and Start on Start. SDL names the face buttons by position, so the bottom button is A on every pad. Push the right stick right to fast forward. The in-game menu opens with **right stick left**, **L + R + Start**, or the **Guide** button where the system lets the game have it. Games with tilt sensors use the pad's motion sensor where it has one.
-- **Keyboard and mouse.** Arrows move, **Z** is B, **X** is A, **Q** and **E** are L and R, **Shift** is Select, **Tab** is Start, and **C** fast forwards. In the menus **Enter** is A and **Esc** (or **Backspace**) is B. In a game, **Esc** opens the in-game menu, and pressing it again there returns to the game. **F1** is the Home button. The mouse points.
-- **Touch screen.** Works in the menus and in games that are played with a pointer, as on the Wii U and Switch.
+- **Controllers.** Any gamepad SDL knows works, including the Steam Input virtual gamepad. A gamepad has its own button mappings (**Gamepad**); the defaults put B on the left face button, A on the bottom one, L and R on the shoulder buttons, Select on Back and Start on Start. SDL names the face buttons by position, so the bottom button is A on every pad. Push the right stick right to fast forward. The in-game menu opens with **right stick left**, **L + R + Start**, or the **Guide** button where the system lets the game have it. Games with tilt sensors use the pad's motion sensor where it has one. On a handheld its own controls are not a player: they share Player 1 with whichever controller you plug in, so an external gamepad is always Player 1, the next ones Player 2 to 4, and the handheld's buttons still work as Player 1. Without an external gamepad they are Player 1 alone. A controller keeps its player number while it stays connected, and one plugged in later takes the lowest free number. The handheld is shown in the GamePad slot of the controller strip with the system's battery.
+- **Keyboard and mouse.** Arrows move, **Z** is B, **X** is A, **Q** and **E** are L and R, **Shift** is Select, **Tab** is Start, and **C** fast forwards. In the menus **Enter** is A and **Esc** (or **Backspace**) is B. In a game, **Esc** opens the in-game menu, and pressing it again there returns to the game. **F1** is the Home button. The mouse points. The wheel steps through the menus.
+- **Touch screen.** Works in the menus and in games that are played with a pointer, as on the Wii U and Switch. In Steam's Game Mode the touch screen reaches the game as a mouse; it is still a finger here, so a tap clicks when you lift and dragging scrolls.
 - **Video.** The **ScaleFX** and **Sharp Bilinear** upscalers and scanlines run on the GPU through Vulkan, as on the Wii U and Switch.
 - **Network shares** are not built in: mount the share with your desktop or `/etc/fstab` and open it from your home folder.
 
