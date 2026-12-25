@@ -290,6 +290,8 @@ The SD card and up to three USB drives (FAT32 and exFAT) are listed alongside an
 
 The Linux build runs on SteamOS and on any Linux desktop with Vulkan. It starts fullscreen at the desktop's resolution, or in a 1280x720 window if `LIBGUI_WINDOWED=1` is set, and **F11** switches between the two.
 
+On a Wayland desktop the app runs natively where the compositor supports the `fifo-v1` protocol (recent versions of the major desktops do), and otherwise through XWayland, which the credits show as **x11**. Both work. To force native Wayland, start it with `SDL_VIDEO_DRIVER=wayland` set; SDL avoids that by default on compositors without `fifo-v1` because performance can suffer.
+
 1. Download the Linux build (`VisualBoyAdvanceGX-Linux.tar.gz` above). It is built for the current SteamOS, on 64-bit x86 (x86_64). Desktop distributions need glibc 2.41 or newer.
 2. Extract it to a folder of your choice, which makes a `vbagx` folder. Keep the `lib/` folder next to `vbagx-linux`: it holds the libraries your system may not have (SDL3, Tremor and mxml).
 3. Run `./vbagx-linux` from that folder.
