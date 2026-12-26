@@ -54,6 +54,7 @@ class NxEmulatorVideo : public EmulatorVideoDriver
 		int vwidth, vheight;
 		int oldvwidth, oldvheight;
 		int checkVideo;
+		int placedHeight = 0; // target height the placement was computed for
 		// The console frame most recently presented (smaller than vwidth x vheight when a border is drawn)
 		int lastFrameWidth, lastFrameHeight;
 
