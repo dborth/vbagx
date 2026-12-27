@@ -1266,3 +1266,24 @@ msgstr "홈 / 오른쪽 스틱"
 
 msgid "L+R+Start / 1+2+Plus"
 msgstr "L+R+스타트 / 1+2+플러스"
+
+msgid "Default (Right Stick)"
+msgstr "기본 (오른쪽 스틱)"
+
+msgid "Map ABXY to Right Stick"
+msgstr "ABXY→오른쪽 스틱 할당"
+
+msgid "Minus"
+msgstr "마이너스"
+
+msgid "Plus"
+msgstr "플러스"
+
+msgid "Turbo Mode"
+msgstr "터보 모드"
+
+msgid "Turbo Mode Button"
+msgstr "터보 모드 버튼"
+
+msgid "Turbo mode, the menu toggle and ABXY on the right stick"
+msgstr "터보 모드, 메뉴 전환, 오른쪽 스틱의 ABXY"

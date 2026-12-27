@@ -640,6 +640,71 @@ bool WiiControlsOverrideActive()
 	return EmuSettings.wiiControls && GameHasWiiControls();
 }
 
+//! Whether this controller is holding the Turbo Mode Button
+static bool IsTurboButtonHeld(const InputPadData& pad)
+{
+	switch(EmuSettings.turboModeButton)
+	{
+		case TURBO_BUTTON_RSTICK:
+			if (pad.substickX > 0.55f)
+				return true;
+			// A single Joy-Con has no right stick: its stick click stands in
+			return (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & INPUT_THUMB_L)) ||
+				(pad.hw_connected[INPUT_HW_SWITCH_JOYCON_R] && (pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_R] & INPUT_THUMB_L));
+		case TURBO_BUTTON_A:
+			return (pad.buttons_h & INPUT_BTN_A);
+		case TURBO_BUTTON_B:
+			return (pad.buttons_h & INPUT_BTN_B);
+		case TURBO_BUTTON_X:
+			return (pad.buttons_h & INPUT_BTN_X);
+		case TURBO_BUTTON_Y:
+			return (pad.buttons_h & INPUT_BTN_Y);
+		case TURBO_BUTTON_L:
+			return (pad.buttons_h & INPUT_TRIGGER_L);
+		case TURBO_BUTTON_R:
+			return (pad.buttons_h & INPUT_TRIGGER_R);
+		case TURBO_BUTTON_ZL:
+			return (pad.buttons_h & INPUT_TRIGGER_ZL);
+		case TURBO_BUTTON_ZR:
+			return (pad.buttons_h & INPUT_TRIGGER_ZR);
+		case TURBO_BUTTON_Z: // GC Z (reported as ZR by the generic mapping)
+			return (pad.buttons_h & INPUT_TRIGGER_ZR);
+		case TURBO_BUTTON_C: // Nunchuk C (reported as L by the generic mapping)
+			return (pad.buttons_h & INPUT_TRIGGER_L);
+		case TURBO_BUTTON_1:
+			return (pad.buttons_h & INPUT_BTN_1);
+		case TURBO_BUTTON_2:
+			return (pad.buttons_h & INPUT_BTN_2);
+		case TURBO_BUTTON_PLUS:
+			return (pad.buttons_h & INPUT_BTN_PLUS);
+		case TURBO_BUTTON_MINUS:
+			return (pad.buttons_h & INPUT_BTN_MINUS);
+		case TURBO_BUTTON_L3:
+			return (pad.buttons_h & INPUT_THUMB_L);
+		case TURBO_BUTTON_R3:
+			return (pad.buttons_h & INPUT_THUMB_R);
+		default:
+			return false;
+	}
+}
+
+//! The face buttons the right stick stands in for, placed as they are on the controller
+static uint32_t RightStickButtons(const InputPadData& data, uint32_t hw)
+{
+	if (!EmuSettings.mapAbxyRightStick) return 0;
+
+	const float sensitivity = (float)ANALOG_SENSITIVITY / 128.0f;
+	uint32_t buttons = 0;
+
+	if (data.hw_substickY[hw] > sensitivity) buttons |= INPUT_BTN_X;
+	else if (data.hw_substickY[hw] < -sensitivity) buttons |= INPUT_BTN_B;
+	if (data.hw_substickX[hw] < -sensitivity) buttons |= INPUT_BTN_Y;
+	else if (data.hw_substickX[hw] > sensitivity) buttons |= INPUT_BTN_A;
+
+	// SDL names the buttons by position, Xbox style
+	return hw == INPUT_HW_GAMEPAD ? NintendoLayout(buttons) : buttons;
+}
+
 /****************************************************************************
  * DecodeJoy
  *
@@ -686,18 +751,8 @@ static uint32_t DecodeJoy(unsigned short pad)
 	// Get baseline movement (translates unified Analog Sticks to VBA directions)
 	uint32_t J = StandardMovement(pad);
 
-	// Evaluate Turbo (C-Stick Right / Right Stick Right)
-	if (EmuSettings.turboModeEnabled)
-	{
-		if (data.substickX > 0.55f) {
-			J |= VBA_SPEED;
-		}
-		// A single Joy-Con has no right stick: its stick click stands in
-		else if ((data.hw_connected[INPUT_HW_SWITCH_JOYCON_L] && (data.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & INPUT_THUMB_L)) ||
-			(data.hw_connected[INPUT_HW_SWITCH_JOYCON_R] && (data.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_R] & INPUT_THUMB_L))) {
-			J |= VBA_SPEED;
-		}
-	}
+	if (EmuSettings.turboModeEnabled && IsTurboButtonHeld(data))
+		J |= VBA_SPEED;
 	if (keyboardTurbo)
 		J |= VBA_SPEED;
 
@@ -712,7 +767,7 @@ static uint32_t DecodeJoy(unsigned short pad)
 			if (!data.hw_connected[hw]) continue;
 			uint32_t mapped_btn = btnmap[hw][i];
 
-			if (data.hw_buttons_h[hw] & mapped_btn) {
+			if ((data.hw_buttons_h[hw] | RightStickButtons(data, hw)) & mapped_btn) {
 				button_pressed = true;
 				break;
 			}

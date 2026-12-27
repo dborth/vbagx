@@ -3,7 +3,10 @@
 All notable changes to Visual Boy Advance GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
 ## Unreleased
-* **Menu Toggle.** A new **General Mappings** screen, reached from Button Mappings, chooses which buttons open the in-game menu: the default (all of the usual combinations), Home or right stick, L + R + Start/+, L3 + R3, **Plus + Minus** or **ZL + ZR**, as on Snes9x GX and FCE Ultra GX. A controller that cannot make the chosen combination keeps the default ones
+* **General Mappings.** A new screen, reached from Button Mappings, with the same settings as on Snes9x GX and FCE Ultra GX
+* **Turbo Mode Button.** Choose which button fast forwards. The **Turbo Mode** on/off switch has moved here from the Emulation settings
+* **Map ABXY to Right Stick.** The right stick can stand in for the face buttons
+* **Menu Toggle.** Chooses which buttons open the in-game menu: the default (all of the usual combinations), Home or right stick, L + R + Start/+, L3 + R3, **Plus + Minus** or **ZL + ZR**. A controller that cannot make the chosen combination keeps the default ones
 * **1 + 2 + +** on a Wiimote now opens the in-game menu
 
 ## 3.1.0 - December 24, 2026

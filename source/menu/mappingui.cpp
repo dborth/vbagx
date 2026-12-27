@@ -726,7 +726,7 @@ MappingView::MappingView(int hw, bool selectWii) :
 	MenuCompactButton& general = ui.make<MenuCompactButton>("General Mappings", &iconGeneral, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0);
 	ui.bind([this, &general]{
 		if(general.getState() == STATE::SELECTED)
-			status = "The buttons that open the in-game menu";
+			status = "Turbo mode, the menu toggle and ABXY on the right stick";
 	});
 	generalBtn = &general;
 	GuiLayout& footer = ui.row().size(sw, MENU_BAR_BOTTOM_H).pad(margin, 0).gap(14).align(LAYOUT_ALIGN::CENTRE)

@@ -270,7 +270,7 @@ Up to four players can connect at once. The **controller status bar** in the men
 
 - **The touch screen** works in the menus: tap to click, and drag to scroll (see [Controls](#controls)). It is not used in games.
 - **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con). You can change this under **Button Mappings → General Mappings → Menu Toggle** (see [Button Mappings](#button-mappings)).
-- **Turbo Mode** is on the right stick; a single Joy-Con, which has no right stick, uses a click of its stick instead.
+- **Turbo Mode** is on the right stick by default; a single Joy-Con, which has no right stick, uses a click of its stick instead. You can choose another button under **Turbo Mode Button**.
 - **Motion games** (Yoshi's Universal Gravitation, Kirby's Tilt 'n' Tumble, WarioWare: Twisted) use the controller's motion sensor, which is only switched on while such a game is playing. Hold a Pro Controller or Joy-Con (a pair, or a single one sideways) flat in front of you like an NES controller and tilt it like a steering wheel; in handheld mode, hold the console upright and tilt it as you would a Game Boy Advance. In Yoshi's Universal Gravitation the picture turns with you.
 - **Rumble** is a short tick in the menus, and the game's own rumble where a game has it; see [Menu](#menu).
 
@@ -409,7 +409,7 @@ In addition to the controls you configure, these always apply:
 | Input | Action |
 |---|---|
 | Escape (keyboard) | Opens the emulator's in-game menu (for gamepads, see **Menu Toggle** below) |
-| A+B, Spacebar, or right analog stick | Fast forward |
+| Right analog stick (by default) | Fast forward (see **Turbo Mode Button** below) |
 | Right analog stick | Zoom (if enabled) |
 | + / - | Game Boy Start / Select |
 
@@ -417,6 +417,9 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 
 | Setting | Options |
 |---|---|
+| **Turbo Mode** | On/off |
+| **Turbo Mode Button** | Which button fast forwards while held (see [Turbo Mode](#turbo-mode)); the default is the right stick (a click of the stick on a single Joy-Con) |
+| **Map ABXY to Right Stick** | Off by default. Lets a right analog stick stand in for the four face buttons, following your mappings. The stick then still does its other jobs: left opens the menu unless **Menu Toggle** is set to something else, and right fast forwards unless **Turbo Mode Button** is |
 | **Menu Toggle** | Which button/combo brings up the in-game menu. The default accepts all of them: **Home**, **right stick left**, **L3 + R3**, **L + R + Start/+**, and on Wiimotes **1 + 2 + +**. Home does not exist on Switch, where the other combinations are used (a single left Joy-Con uses **L + R + −**). **Plus + Minus** or **ZL + ZR** can be chosen instead of the default; a controller without the chosen buttons keeps the default combinations |
 
 ### Video
@@ -444,7 +447,6 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 | **Custom Palette** *(GB only)* | Opens the palette editor |
 | **Mono Screen Palette** *(GB only)* | Green Screen or Monochrome Screen tint |
 | **Mono Colorization** *(GB only)* | On/Off — built-in color palettes for select unpatched monochrome games |
-| **Enable Turbo Mode** | On by default — see [Turbo Mode](#turbo-mode) |
 | **Show Framerate** | Displays an on-screen FPS counter |
 | **Offset from UTC (hours)** | For GB/GBC real-time-clock games — only needed if you share the same Cartridge Save across time-zone-aware platforms |
 
@@ -631,7 +633,7 @@ Borders render along with the game's video output, so border pixels are the same
 
 ## Turbo Mode
 
-Hold **A+B**, **Spacebar**, or the **right analog stick** during play to fast-forward. Turbo Mode is on by default and can be turned off from **Settings → Emulation → Enable Turbo Mode** if you'd rather disable fast-forwarding entirely.
+Hold the **right analog stick** to the right during play to fast forward (click the stick on a single Joy-Con; **C** on a keyboard). Turbo Mode is on by default. Choose another button, or turn it off, under **Button Mappings → General Mappings**. Games using [Match Wii Controls](#special-wii-controls) keep their own fast forward controls.
 
 ## Importing and Exporting Cartridge Saves
 

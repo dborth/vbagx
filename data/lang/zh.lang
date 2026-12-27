@@ -1266,3 +1266,24 @@ msgstr "HOME 键 / 右摇杆"
 
 msgid "L+R+Start / 1+2+Plus"
 msgstr "L+R+开始键 / 1+2+加号键"
+
+msgid "Default (Right Stick)"
+msgstr "预设（右摇杆）"
+
+msgid "Map ABXY to Right Stick"
+msgstr "ABXY 键对应右摇杆"
+
+msgid "Minus"
+msgstr "减号键"
+
+msgid "Plus"
+msgstr "加号键"
+
+msgid "Turbo Mode"
+msgstr "Turbo 模式"
+
+msgid "Turbo Mode Button"
+msgstr "Turbo 模式按键"
+
+msgid "Turbo mode, the menu toggle and ABXY on the right stick"
+msgstr "Turbo 模式、菜单开关和右摇杆上的 ABXY"

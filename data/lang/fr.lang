@@ -1266,3 +1266,24 @@ msgstr "Home / stick droit"
 
 msgid "L+R+Start / 1+2+Plus"
 msgstr ""
+
+msgid "Default (Right Stick)"
+msgstr "Par défaut (stick droit)"
+
+msgid "Map ABXY to Right Stick"
+msgstr "ABXY sur le stick droit"
+
+msgid "Minus"
+msgstr ""
+
+msgid "Plus"
+msgstr ""
+
+msgid "Turbo Mode"
+msgstr "Mode turbo"
+
+msgid "Turbo Mode Button"
+msgstr "Bouton du mode turbo"
+
+msgid "Turbo mode, the menu toggle and ABXY on the right stick"
+msgstr "Mode turbo, ouverture du menu et ABXY sur le stick droit"

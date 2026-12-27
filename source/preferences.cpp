@@ -260,6 +260,8 @@ preparePrefsData ()
 
 	createXMLSetting("displayFrameRate", "Show Framerate", toStr(EmuSettings.displayFrameRate));
 	createXMLSetting("turboModeEnabled", "Turbo Mode Enabled", BtoStr(EmuSettings.turboModeEnabled));
+	createXMLSetting("turboModeButton", "Turbo Mode Button", toStr(EmuSettings.turboModeButton));
+	createXMLSetting("mapAbxyRightStick", "Map ABXY Right Stick", BtoStr(EmuSettings.mapAbxyRightStick));
 	createXMLSetting("gamepadMenuToggle", "Gamepad Menu Toggle", toStr(EmuSettings.gamepadMenuToggle));
 	createXMLSetting("offsetMinutesUtc", "Offset from UTC (minutes)", toStr(EmuSettings.offsetMinutesUtc));
 
@@ -612,6 +614,8 @@ static bool decodePrefsData ()
 	loadXMLSetting(&EmuSettings.displayFrameRate, "displayFrameRate");
 	loadXMLSetting(&EmuSettings.turboModeEnabled, "turboModeEnabled");
 	loadXMLSetting(&EmuSettings.gamepadMenuToggle, "gamepadMenuToggle");
+	loadXMLSetting(&EmuSettings.turboModeButton, "turboModeButton");
+	loadXMLSetting(&EmuSettings.mapAbxyRightStick, "mapAbxyRightStick");
 	loadXMLSetting(&EmuSettings.offsetMinutesUtc, "offsetMinutesUtc");
 
 	mxmlDelete(xml);
@@ -719,6 +723,8 @@ void FixInvalidSettings()
 		EmuSettings.videoMode = VIDEOMODE_AUTO;
 	if(!(EmuSettings.gamepadMenuToggle >= GAMEPAD_MENU_TOGGLE_DEFAULT && EmuSettings.gamepadMenuToggle < GAMEPAD_MENU_TOGGLE_LENGTH))
 		EmuSettings.gamepadMenuToggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
+	if(!(EmuSettings.turboModeButton >= TURBO_BUTTON_RSTICK && EmuSettings.turboModeButton < TURBO_BUTTON_LENGTH))
+		EmuSettings.turboModeButton = TURBO_BUTTON_RSTICK;
 	if(!(EmuSettings.displayFrameRate >= FRAMERATE_OFF && EmuSettings.displayFrameRate < FRAMERATE_LENGTH))
 		EmuSettings.displayFrameRate = FRAMERATE_OFF;
 	if(!(EmuSettings.wiimoteOrientation >= WIIMOTE_ORIENTATION_VERTICAL && EmuSettings.wiimoteOrientation < WIIMOTE_ORIENTATION_LENGTH))
@@ -842,6 +848,8 @@ void DefaultSettings()
 	EmuSettings.turboModeEnabled = true; // Enabled by default
 	EmuSettings.gamepadMenuToggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
 
+	EmuSettings.turboModeButton = TURBO_BUTTON_RSTICK;
+	EmuSettings.mapAbxyRightStick = false;
 	EmuSettings.wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL;
 #ifdef HW_RVL
 	EmuSettings.exitAction = EXITACTION_WII_AUTO;

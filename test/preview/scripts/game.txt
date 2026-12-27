@@ -9,6 +9,11 @@ snap game-menu
 click c-188 193      # Button Mappings
 wait 40
 snap mappings
+click 317 424       # General Mappings
+wait 40
+snap general-mappings
+press b
+wait 40
 press b
 wait 40
 click c+0 193        # Saves
@@ -22,3 +27,8 @@ snap game-settings
 click c+94 166       # Video
 wait 40
 snap video-settings
+press b
+wait 40
+click c-94 166      # Emulation
+wait 40
+snap emulation-settings

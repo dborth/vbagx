@@ -3588,6 +3588,31 @@ bool MenuConfirm(const char * title, const char * msg, const char * yes, const c
 	return WindowPrompt(title, msg, yes, no) == 1;
 }
 
+static bool TurboButtonAvailable(int button)
+{
+	switch(button)
+	{
+		case TURBO_BUTTON_Z:
+		case TURBO_BUTTON_C:
+		case TURBO_BUTTON_1:
+		case TURBO_BUTTON_2:
+#if defined(__SWITCH__) || defined(__linux__)
+			return false;
+#else
+			return true;
+#endif
+		case TURBO_BUTTON_L3:
+		case TURBO_BUTTON_R3:
+#if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
+			return true;
+#else
+			return false;
+#endif
+		default:
+			return true;
+	}
+}
+
 static bool MenuToggleAvailable(int toggle)
 {
 	(void)toggle; // every choice is available on some platforms
@@ -3614,7 +3639,10 @@ static int MenuSettingsGeneralMappings()
 	bool firstRun = true;
 	OptionList options;
 
+	sprintf(options.name[i++], "Turbo Mode");
+	sprintf(options.name[i++], "Turbo Mode Button");
 	sprintf(options.name[i++], "Menu Toggle");
+	sprintf(options.name[i++], "Map ABXY to Right Stick");
 
 	options.length = i;
 
@@ -3623,7 +3651,7 @@ static int MenuSettingsGeneralMappings()
 
 	UiScope ui;
 	GuiLabel& title = ui.label("General Mappings").fontSize(UI_FONT_TITLE - 2).textColor(MenuChromeText());
-	GuiLabel& hint = ui.label("The buttons that open the in-game menu").fontSize(UI_FONT_SMALL + 2).textColor(MenuChromeTextMuted());
+	GuiLabel& hint = ui.label("Turbo mode, the menu toggle and ABXY on the right stick").fontSize(UI_FONT_SMALL + 2).textColor(MenuChromeTextMuted());
 	hint.setMaxWidth(176);
 	hint.setScroll(SCROLL::HORIZONTAL);
 	GuiLayout& titleBlock = ui.column().gap(4).size(176, 0).add(title).add(hint);
@@ -3656,47 +3684,109 @@ static int MenuSettingsGeneralMappings()
 		ret = optionBrowser.getChangedOption(step);
 		const int dir = step ? step : 1;
 
-		if(ret == 0)
+		switch (ret)
 		{
-			do {
-				StepSetting(EmuSettings.gamepadMenuToggle, dir, GAMEPAD_MENU_TOGGLE_LENGTH);
-			} while(!MenuToggleAvailable(EmuSettings.gamepadMenuToggle));
+			case 0:
+				EmuSettings.turboModeEnabled = !EmuSettings.turboModeEnabled;
+				break;
+
+			case 1:
+				do {
+					StepSetting(EmuSettings.turboModeButton, dir, TURBO_BUTTON_LENGTH);
+				} while(!TurboButtonAvailable(EmuSettings.turboModeButton));
+				break;
+
+			case 2:
+				do {
+					StepSetting(EmuSettings.gamepadMenuToggle, dir, GAMEPAD_MENU_TOGGLE_LENGTH);
+				} while(!MenuToggleAvailable(EmuSettings.gamepadMenuToggle));
+				break;
+
+			case 3:
+				EmuSettings.mapAbxyRightStick = !EmuSettings.mapAbxyRightStick;
+				break;
 		}
 
 		if(ret >= 0 || firstRun)
 		{
 			firstRun = false;
+			sprintf (options.value[0], "%s", EmuSettings.turboModeEnabled ? "On" : "Off");
+			
+			switch(EmuSettings.turboModeButton)
+			{
+				case 0:
+#ifdef __SWITCH__
+					sprintf (options.value[1], "Default (Right Stick / Joy-Con Stick Click)"); break;
+#else
+					sprintf (options.value[1], "Default (Right Stick)"); break;
+#endif
+				case 1:
+					sprintf (options.value[1], "A"); break;
+				case 2:
+					sprintf (options.value[1], "B"); break;
+				case 3:
+					sprintf (options.value[1], "X"); break;
+				case 4:
+					sprintf (options.value[1], "Y"); break;
+				case 5:
+					sprintf (options.value[1], "L"); break;
+				case 6:
+					sprintf (options.value[1], "R"); break;
+				case 7:
+					sprintf (options.value[1], "ZL"); break;
+				case 8:
+					sprintf (options.value[1], "ZR"); break;
+				case 9:
+					sprintf (options.value[1], "Z"); break;
+				case 10:
+					sprintf (options.value[1], "C"); break;
+				case 11:
+					sprintf (options.value[1], "1"); break;
+				case 12:
+					sprintf (options.value[1], "2"); break;
+				case 13:
+					sprintf (options.value[1], "Plus"); break;
+				case 14:
+					sprintf (options.value[1], "Minus"); break;
+				case TURBO_BUTTON_L3:
+					sprintf (options.value[1], "L3"); break;
+				case TURBO_BUTTON_R3:
+					sprintf (options.value[1], "R3"); break;
+			}
+
 			switch(EmuSettings.gamepadMenuToggle)
 			{
 				case GAMEPAD_MENU_TOGGLE_DEFAULT:
-					sprintf (options.value[0], "Default (All Enabled)"); break;
+					sprintf (options.value[2], "Default (All Enabled)"); break;
 				case GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK:
 #ifdef __SWITCH__
-					sprintf (options.value[0], "Right Stick"); break; // the Switch has no Home to give
+					sprintf (options.value[2], "Right Stick"); break; // the Switch has no Home to give
 #else
-					sprintf (options.value[0], "Home / Right Stick"); break;
+					sprintf (options.value[2], "Home / Right Stick"); break;
 #endif
 				case GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS:
 #ifdef __SWITCH__
-					sprintf (options.value[0], "L+R+Plus"); break;
+					sprintf (options.value[2], "L+R+Plus"); break;
 #else
-					sprintf (options.value[0], "L+R+Start / 1+2+Plus"); break;
+					sprintf (options.value[2], "L+R+Start / 1+2+Plus"); break;
 #endif
 				case GAMEPAD_MENU_TOGGLE_L3R3:
-					sprintf (options.value[0], "L3+R3"); break;
+					sprintf (options.value[2], "L3+R3"); break;
 				case GAMEPAD_MENU_TOGGLE_PLUSMINUS:
 #ifdef __linux__
-					sprintf (options.value[0], "Start+Select"); break;
+					sprintf (options.value[2], "Start+Select"); break;
 #else
-					sprintf (options.value[0], "Plus+Minus"); break;
+					sprintf (options.value[2], "Plus+Minus"); break;
 #endif
 				case GAMEPAD_MENU_TOGGLE_ZLZR:
 #ifdef __linux__
-					sprintf (options.value[0], "L2+R2"); break;
+					sprintf (options.value[2], "L2+R2"); break;
 #else
-					sprintf (options.value[0], "ZL+ZR"); break;
+					sprintf (options.value[2], "ZL+ZR"); break;
 #endif
 			}
+
+			sprintf (options.value[3], "%s", EmuSettings.mapAbxyRightStick ? "On" : "Off");
 
 			optionBrowser.triggerUpdate();
 		}
@@ -4106,7 +4196,7 @@ static int MenuSettingsEmulation()
 
 	enum SettingID {
 		SET_NONE = -1, SET_DYNAREC, SET_FRAMESKIP, SET_HW, SET_SGB_BORDER,
-		SET_CUSTOM_PAL, SET_MONO_PAL, SET_MONO_COLOR, SET_TURBO, SET_FPS, SET_UTC
+		SET_CUSTOM_PAL, SET_MONO_PAL, SET_MONO_COLOR, SET_FPS, SET_UTC
 	};
 
 	SettingID optionMap[32];
@@ -4129,7 +4219,6 @@ static int MenuSettingsEmulation()
 		optionMap[i] = SET_MONO_COLOR; sprintf(options.name[i++], "Mono Colorization");
 	}
 
-	optionMap[i] = SET_TURBO; sprintf(options.name[i++], "Enable Turbo Mode");
 	optionMap[i] = SET_FPS;   sprintf(options.name[i++], "Show Framerate");
 	optionMap[i] = SET_UTC;   sprintf(options.name[i++], "Offset from UTC (hours)");
 
@@ -4193,7 +4282,6 @@ static int MenuSettingsEmulation()
 				case SET_CUSTOM_PAL: if(!step) selection = MENU_GAMESETTINGS_PALETTE; break;
 				case SET_MONO_PAL:   EmuSettings.basicPalette ^= 1; break;
 				case SET_MONO_COLOR: EmuSettings.colorize = !EmuSettings.colorize; break;
-				case SET_TURBO:      EmuSettings.turboModeEnabled = !EmuSettings.turboModeEnabled; break;
 				case SET_FPS:
 					StepSetting(EmuSettings.displayFrameRate, dir, FRAMERATE_LENGTH);
 					break;
@@ -4221,7 +4309,6 @@ static int MenuSettingsEmulation()
 					case SET_CUSTOM_PAL: sprintf(val, "%s", strcmp(CurrentPalette.gameName, "default") ? "Custom" : "Default"); break;
 					case SET_MONO_PAL:   sprintf(val, "%s", (EmuSettings.basicPalette == BASICPALETTE_GREEN) ? "Green Screen" : "Monochrome Screen"); break;
 					case SET_MONO_COLOR: sprintf(val, "%s", EmuSettings.colorize ? "On" : "Off"); break;
-					case SET_TURBO:      sprintf(val, "%s", EmuSettings.turboModeEnabled ? "On" : "Off"); break;
 					case SET_FPS:        sprintf(val, "%s", fpsNames[EmuSettings.displayFrameRate]); break;
 					case SET_UTC:        sprintf(val, "%+.2f", EmuSettings.offsetMinutesUtc / 60.0); break;
 					default: break;
