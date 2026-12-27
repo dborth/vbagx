@@ -33,6 +33,7 @@ namespace {
 
 // The hardware being mapped (-1 until chosen: the screen starts on the controller in use)
 int mapHardware = -1;
+bool keepSelection = false;	// coming back from General Mappings keeps what was picked
 
 const int kBaseSideW = 172;			// a column of rows beside the drawing, on a 640 wide screen
 const int kRowGap = 1;
@@ -379,6 +380,7 @@ class MappingView : public GuiOverlay
 
 		MenuCompactButton& backButton() { return *backBtn; }
 		GuiTextButton& resetButton() { return *resetBtn; }
+		MenuCompactButton& generalButton() { return *generalBtn; }
 		//!Whether a row was clicked since the last call; `index` is its btnmap index
 		bool takeRow(int& index)
 		{
@@ -417,6 +419,7 @@ class MappingView : public GuiOverlay
 		std::vector<std::vector<int>> wiiSpots;		// when the rows are a game's controls: the controls each is on, by row index
 		MenuCompactButton * backBtn;
 		GuiTextButton * resetBtn;
+		MenuCompactButton * generalBtn;
 		GuiCard * usingChip;
 		GuiCard * wiiCard;		// the Match Wii Controls switch, when the game has them
 		bool wiiRequested;
@@ -539,7 +542,7 @@ GuiCard& MappingView::wiiToggle(bool on, bool animate)
 
 MappingView::MappingView(int hw, bool selectWii) :
 	hardware(hw), view(nullptr), status("Move over a button to see what it uses"),
-	backBtn(nullptr), resetBtn(nullptr), usingChip(nullptr), wiiCard(nullptr), wiiRequested(false), wiiChoice(false),
+	backBtn(nullptr), resetBtn(nullptr), generalBtn(nullptr), usingChip(nullptr), wiiCard(nullptr), wiiRequested(false), wiiChoice(false),
 	rowRequested(false), requestedRow(0), pickRequest(Pick::NONE)
 {
 	const int sw = platform->getVideo()->getScreenWidth();
@@ -715,12 +718,19 @@ MappingView::MappingView(int hw, bool selectWii) :
 		.align(LAYOUT_ALIGN::CENTRE).justifyContent(LAYOUT_JUSTIFY::CENTRE);
 	body.add(panel);
 
-	// ---- footer: Back at the left (the logo is at the right)
+	// ---- footer: Back and the General Mappings page at the left (the logo is at the right)
 	GuiImageData& iconBack = ui.own<GuiImageData>(icon_back_png);
 	MenuCompactButton& back = ui.make<MenuCompactButton>("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0, &cancel);
 	backBtn = &back;
+	GuiImageData& iconGeneral = ui.own<GuiImageData>(icon_mappings_general_png);
+	MenuCompactButton& general = ui.make<MenuCompactButton>("General Mappings", &iconGeneral, ALIGN_H::LEFT, ALIGN_V::TOP, 0, 0);
+	ui.bind([this, &general]{
+		if(general.getState() == STATE::SELECTED)
+			status = "The buttons that open the in-game menu";
+	});
+	generalBtn = &general;
 	GuiLayout& footer = ui.row().size(sw, MENU_BAR_BOTTOM_H).pad(margin, 0).gap(14).align(LAYOUT_ALIGN::CENTRE)
-		.add(back);
+		.add(back).add(general);
 
 	add(body, GuiItem().at(LAYOUT_ALIGN::START, LAYOUT_ALIGN::START));
 	add(header, GuiItem().at(LAYOUT_ALIGN::START, LAYOUT_ALIGN::START));
@@ -778,7 +788,9 @@ void MappingScreenOpenedBy(int channel)
 int MappingScreen()
 {
 	// starts on the controller that opened it
-	mapHardware = -1;
+	if(!keepSelection)
+		mapHardware = -1;
+	keepSelection = false;
 	ResolveHardware();
 	openedHardware = -1;
 
@@ -797,6 +809,12 @@ int MappingScreen()
 
 			if(view.backButton().getState() == STATE::CLICKED)
 				return MENU_GAME;
+
+			if(view.generalButton().getState() == STATE::CLICKED)
+			{
+				keepSelection = true;
+				return MENU_GAMESETTINGS_MAPPINGS_GENERAL;
+			}
 
 			if(view.resetButton().getState() == STATE::CLICKED)
 			{

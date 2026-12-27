@@ -269,7 +269,7 @@ Every controller works in the menus and in games, and each kind has its own [but
 Up to four players can connect at once. The **controller status bar** in the menu footer shows what is connected to each player slot, with each controller's battery level beneath it.
 
 - **The touch screen** works in the menus: tap to click, and drag to scroll (see [Controls](#controls)). It is not used in games.
-- **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con).
+- **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con). You can change this under **Button Mappings → General Mappings → Menu Toggle** (see [Button Mappings](#button-mappings)).
 - **Turbo Mode** is on the right stick; a single Joy-Con, which has no right stick, uses a click of its stick instead.
 - **Motion games** (Yoshi's Universal Gravitation, Kirby's Tilt 'n' Tumble, WarioWare: Twisted) use the controller's motion sensor, which is only switched on while such a game is playing. Hold a Pro Controller or Joy-Con (a pair, or a single one sideways) flat in front of you like an NES controller and tilt it like a steering wheel; in handheld mode, hold the console upright and tilt it as you would a Game Boy Advance. In Yoshi's Universal Gravitation the picture turns with you.
 - **Rumble** is a short tick in the menus, and the game's own rumble where a game has it; see [Menu](#menu).
@@ -408,10 +408,16 @@ In addition to the controls you configure, these always apply:
 
 | Input | Action |
 |---|---|
-| Home, Escape | Opens the emulator's in-game menu |
+| Escape (keyboard) | Opens the emulator's in-game menu (for gamepads, see **Menu Toggle** below) |
 | A+B, Spacebar, or right analog stick | Fast forward |
 | Right analog stick | Zoom (if enabled) |
 | + / - | Game Boy Start / Select |
+
+The **General Mappings** screen (reached from Button Mappings) also lets you configure:
+
+| Setting | Options |
+|---|---|
+| **Menu Toggle** | Which button/combo brings up the in-game menu. The default accepts all of them: **Home**, **right stick left**, **L3 + R3**, **L + R + Start/+**, and on Wiimotes **1 + 2 + +**. Home does not exist on Switch, where the other combinations are used (a single left Joy-Con uses **L + R + −**). **Plus + Minus** or **ZL + ZR** can be chosen instead of the default; a controller without the chosen buttons keeps the default combinations |
 
 ### Video
 
@@ -551,7 +557,7 @@ The lists are kept in `favorites.txt` (up to 300 favorites) and `recent.txt` nex
 
 ## Gameplay
 
-Once you choose a game, it starts. Press **Home** to open the in-game menu (Saves, Button Mappings, Reset, Game Settings). Where a controller has no Home button — on the Switch, any controller — push the **right stick left** or hold **L + R + Start/+** instead. Select **Main Menu** to return to the [game list](#game-list), or **Close** to resume play.
+Once you choose a game, it starts. Press **Home** to open the in-game menu (Saves, Button Mappings, Reset, Game Settings). Where a controller has no Home button — on the Switch, any controller — push the **right stick left** or hold **L + R + Start/+** instead (see **Menu Toggle** under [Button Mappings](#button-mappings)). Select **Main Menu** to return to the [game list](#game-list), or **Close** to resume play.
 
 - **Saves** manages your Snapshots and the game's Cartridge Save, and sets the Save Mode (see [Saves](#saves)).
 - **Button Mappings** opens the [button mapping](#button-mappings) screen. For games with [special Wii controls](#special-wii-controls) it also holds the Match Wii Controls choice, and while that is on the button wears a small **Wii** (**GC** on GameCube) badge.

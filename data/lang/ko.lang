@@ -1251,3 +1251,18 @@ msgstr "즐겨찾기를 저장할 수 없습니다!"
 
 msgid "Invalid favorite entry!"
 msgstr "잘못된 즐겨찾기 항목입니다!"
+
+msgid "General Mappings"
+msgstr "일반 매핑"
+
+msgid "Menu Toggle"
+msgstr "메뉴 전환"
+
+msgid "Default (All Enabled)"
+msgstr "기본 (모두 활성화)"
+
+msgid "Home / Right Stick"
+msgstr "홈 / 오른쪽 스틱"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr "L+R+스타트 / 1+2+플러스"

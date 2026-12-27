@@ -1251,3 +1251,18 @@ msgstr "お気に入りを保存できませんでした"
 
 msgid "Invalid favorite entry!"
 msgstr "不正なお気に入りです"
+
+msgid "General Mappings"
+msgstr "共通ボタン設定"
+
+msgid "Menu Toggle"
+msgstr "メニュー切り替え"
+
+msgid "Default (All Enabled)"
+msgstr "初期値 (すべて有効)"
+
+msgid "Home / Right Stick"
+msgstr "HOME / 右スティック"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr "L+R+スタート / 1+2+プラス"

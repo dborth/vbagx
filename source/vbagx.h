@@ -167,6 +167,16 @@ enum {
 	LANG_LENGTH
 };
 
+enum {
+	GAMEPAD_MENU_TOGGLE_DEFAULT = 0,
+	GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK,
+	GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS,
+	GAMEPAD_MENU_TOGGLE_L3R3,
+	GAMEPAD_MENU_TOGGLE_PLUSMINUS,
+	GAMEPAD_MENU_TOGGLE_ZLZR,
+	GAMEPAD_MENU_TOGGLE_LENGTH
+};
+
 struct SEmuSettings
 {
 	int		saveMode;
@@ -203,6 +213,7 @@ struct SEmuSettings
 	int		previewImage;
 	int		browserView;	// BROWSERVIEW_*
 	bool	turboModeEnabled; // 0 - disabled, 1 - enabled
+	int		gamepadMenuToggle;
 	bool	autoloadGame;
 	
 	int		offsetMinutesUtc; // Used for clock on MBC3 and TAMA5

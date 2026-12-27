@@ -3588,6 +3588,127 @@ bool MenuConfirm(const char * title, const char * msg, const char * yes, const c
 	return WindowPrompt(title, msg, yes, no) == 1;
 }
 
+static bool MenuToggleAvailable(int toggle)
+{
+	(void)toggle; // every choice is available on some platforms
+#if !defined(__WIIU__) && !defined(__SWITCH__) && !defined(__linux__)
+	if(toggle == GAMEPAD_MENU_TOGGLE_L3R3)
+		return false;
+#endif
+#ifdef HW_DOL
+	if(toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS || toggle == GAMEPAD_MENU_TOGGLE_ZLZR)
+		return false;
+#endif
+	return true;
+}
+
+/****************************************************************************
+ * MenuSettingsGeneralMappings
+ ***************************************************************************/
+static int MenuSettingsGeneralMappings()
+{
+	int selection = MENU_NONE;
+	int ret;
+	int step;
+	int i = 0;
+	bool firstRun = true;
+	OptionList options;
+
+	sprintf(options.name[i++], "Menu Toggle");
+
+	options.length = i;
+
+	for(i=0; i < options.length; i++)
+		options.value[i][0] = 0;
+
+	UiScope ui;
+	GuiLabel& title = ui.label("General Mappings").fontSize(UI_FONT_TITLE - 2).textColor(MenuChromeText());
+	GuiLabel& hint = ui.label("The buttons that open the in-game menu").fontSize(UI_FONT_SMALL + 2).textColor(MenuChromeTextMuted());
+	hint.setMaxWidth(176);
+	hint.setScroll(SCROLL::HORIZONTAL);
+	GuiLayout& titleBlock = ui.column().gap(4).size(176, 0).add(title).add(hint);
+	GuiLayout& header = ui.row().size(platform->getVideo()->getScreenWidth(), MENU_BAR_TOP_H).pad(MENU_PAGE_MARGIN, 0)
+		.align(LAYOUT_ALIGN::CENTRE).add(titleBlock);
+	header.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+	header.setPosition(0, 0);
+
+	GuiTrigger trigB;
+	trigB.setSecondaryTrigger();
+
+	GuiImageData iconBack(icon_back_png);
+	MenuCompactButton backBtn("Go Back", &iconBack, ALIGN_H::LEFT, ALIGN_V::BOTTOM, MENU_SETTINGS_EDGE, MENU_SETTINGS_BTN_Y, &trigB);
+
+	GuiOptionBrowser optionBrowser(MenuOptionsW(), MENU_OPTIONS_H, &options);
+	optionBrowser.setPosition(0, MENU_LIST_Y);
+	optionBrowser.setCol2Position(MenuOptionsCol2(240));
+	optionBrowser.setAlignment(ALIGN_H::CENTRE, ALIGN_V::TOP);
+
+	GuiWindow w(platform->getVideo()->getScreenWidth(), platform->getVideo()->getScreenHeight());
+	w.append(&backBtn);
+	menu->mainWindow.appendWithAutoRemove(&optionBrowser);
+	menu->mainWindow.appendWithAutoRemove(&w);
+	menu->mainWindow.appendWithAutoRemove(&header);
+
+	while(selection == MENU_NONE)
+	{
+		if(!UpdateGui()) return MENU_EXIT;
+
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
+
+		if(ret == 0)
+		{
+			do {
+				StepSetting(EmuSettings.gamepadMenuToggle, dir, GAMEPAD_MENU_TOGGLE_LENGTH);
+			} while(!MenuToggleAvailable(EmuSettings.gamepadMenuToggle));
+		}
+
+		if(ret >= 0 || firstRun)
+		{
+			firstRun = false;
+			switch(EmuSettings.gamepadMenuToggle)
+			{
+				case GAMEPAD_MENU_TOGGLE_DEFAULT:
+					sprintf (options.value[0], "Default (All Enabled)"); break;
+				case GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK:
+#ifdef __SWITCH__
+					sprintf (options.value[0], "Right Stick"); break; // the Switch has no Home to give
+#else
+					sprintf (options.value[0], "Home / Right Stick"); break;
+#endif
+				case GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS:
+#ifdef __SWITCH__
+					sprintf (options.value[0], "L+R+Plus"); break;
+#else
+					sprintf (options.value[0], "L+R+Start / 1+2+Plus"); break;
+#endif
+				case GAMEPAD_MENU_TOGGLE_L3R3:
+					sprintf (options.value[0], "L3+R3"); break;
+				case GAMEPAD_MENU_TOGGLE_PLUSMINUS:
+#ifdef __linux__
+					sprintf (options.value[0], "Start+Select"); break;
+#else
+					sprintf (options.value[0], "Plus+Minus"); break;
+#endif
+				case GAMEPAD_MENU_TOGGLE_ZLZR:
+#ifdef __linux__
+					sprintf (options.value[0], "L2+R2"); break;
+#else
+					sprintf (options.value[0], "ZL+ZR"); break;
+#endif
+			}
+
+			optionBrowser.triggerUpdate();
+		}
+
+		if(backBtn.getState() == STATE::CLICKED)
+		{
+			selection = MENU_GAMESETTINGS_MAPPINGS;
+		}
+	}
+	return selection;
+}
+
 /****************************************************************************
  * MenuSettingsVideo
  ***************************************************************************/
@@ -5683,6 +5804,9 @@ void MainMenu (int selection)
 				break;
 			case MENU_GAMESETTINGS_MAPPINGS:
 				currentMenu = MappingScreen();
+				break;
+			case MENU_GAMESETTINGS_MAPPINGS_GENERAL:
+				currentMenu = MenuSettingsGeneralMappings();
 				break;
 			case MENU_GAMESETTINGS_VIDEO:
 				currentMenu = MenuSettingsVideo();

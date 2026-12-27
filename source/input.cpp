@@ -726,33 +726,94 @@ static uint32_t DecodeJoy(unsigned short pad)
 	return J;
 }
 
+//! Whether this controller has both stick clicks
+static bool HasStickClicks(const InputPadData& pad)
+{
+#if defined(HW_RVL) || defined(HW_DOL)
+	(void)pad;
+	return false; // the GameCube / Wii input driver reports no stick clicks
+#else
+	return pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_SWITCH_PRO] ||
+		pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] || pad.hw_connected[INPUT_HW_GAMEPAD];
+#endif
+}
+
+//! Whether this controller has both ZL and ZR. A single Joy-Con does not
+static bool HasZLAndZR(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_SWITCH_PRO] || pad.hw_connected[INPUT_HW_SWITCH_JOYCONS] ||
+		pad.hw_connected[INPUT_HW_CLASSIC] || pad.hw_connected[INPUT_HW_WUPC] ||
+		pad.hw_connected[INPUT_HW_DRC] || pad.hw_connected[INPUT_HW_GAMEPAD];
+}
+
+//! Whether this controller has both Plus and Minus (Start and Select)
+static bool HasPlusAndMinus(const InputPadData& pad)
+{
+	return pad.hw_connected[INPUT_HW_WIIMOTE] || pad.hw_connected[INPUT_HW_CLASSIC] || HasStickClicks(pad) ||
+		pad.hw_connected[INPUT_HW_WUPC] || pad.hw_connected[INPUT_HW_DRC];
+}
+
 bool isMenuRequested()
 {
-	for(int i=0; i<4; i++) {
+	for(int i=0; i<4; i++)
+	{
 		if (!controller[i]) continue;
 		const InputPadData& pad = controller[i]->getPadData();
 
 		bool rightStickLeft = (pad.substickX < -0.55f);
 		bool homePressed = (pad.buttons_h & INPUT_BTN_HOME);
-		// The keyboard can't make the gamepad combinations, so it has a menu key of its own: Esc (and F1, as Home)
-		if (pad.hw_connected[INPUT_HW_KEYBOARD] && (pad.hw_buttons_h[INPUT_HW_KEYBOARD] & INPUT_BTN_ESCAPE))
-			homePressed = true;
-		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) &&
-							   (pad.buttons_h & INPUT_TRIGGER_R) &&
-							   (pad.buttons_h & INPUT_BTN_PLUS);
+
+		// The keyboard can't make the gamepad combinations, so its menu keys work whatever the setting
+		if (pad.hw_connected[INPUT_HW_KEYBOARD] &&
+			(pad.hw_buttons_h[INPUT_HW_KEYBOARD] & (INPUT_BTN_ESCAPE | INPUT_BTN_HOME)))
+			return true;
+
+		bool lPlusRPlusStart = (pad.buttons_h & INPUT_TRIGGER_L) && (pad.buttons_h & INPUT_TRIGGER_R) && (pad.buttons_h & INPUT_BTN_PLUS);
 
 		// A left Joy-Con on its own has Minus where the others have Plus
 		const uint32_t leftJoyConMenu = INPUT_TRIGGER_L | INPUT_TRIGGER_R | INPUT_BTN_MINUS;
 		if (pad.hw_connected[INPUT_HW_SWITCH_JOYCON_L] &&
 			(pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & leftJoyConMenu) == leftJoyConMenu)
 			lPlusRPlusStart = true;
+		bool oneTwoPlus = (pad.buttons_h & INPUT_BTN_1) && (pad.buttons_h & INPUT_BTN_2) && (pad.buttons_h & INPUT_BTN_PLUS);
 
 		const uint32_t sticks = INPUT_THUMB_L | INPUT_THUMB_R;
+		const uint32_t startSelect = INPUT_BTN_PLUS | INPUT_BTN_MINUS;
 		const bool l3PlusR3 = (pad.buttons_h & sticks) == sticks;
+		const bool plusMinus = (pad.buttons_h & startSelect) == startSelect;
+		const uint32_t zTriggers = INPUT_TRIGGER_ZL | INPUT_TRIGGER_ZR;
+		const bool zlPlusZr = (pad.buttons_h & zTriggers) == zTriggers;
 
-		if (rightStickLeft || lPlusRPlusStart || homePressed || l3PlusR3)
+		// A combination chosen on its own must not lock out a controller that can't make it
+		int toggle = EmuSettings.gamepadMenuToggle;
+		if ((toggle == GAMEPAD_MENU_TOGGLE_L3R3 && !HasStickClicks(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS && !HasPlusAndMinus(pad)) ||
+			(toggle == GAMEPAD_MENU_TOGGLE_ZLZR && !HasZLAndZR(pad)))
+			toggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
+
+		if (toggle == GAMEPAD_MENU_TOGGLE_HOME_RIGHTSTICK)
 		{
-			return true; 
+			if (rightStickLeft || homePressed) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_LRSTART_12PLUS)
+		{
+			if (lPlusRPlusStart || oneTwoPlus) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_L3R3)
+		{
+			if (l3PlusR3) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_PLUSMINUS)
+		{
+			if (plusMinus) return true;
+		}
+		else if (toggle == GAMEPAD_MENU_TOGGLE_ZLZR)
+		{
+			if (zlPlusZr) return true;
+		}
+		else // All toggle options enabled (Plus+Minus and ZL+ZR are opt-in: games can use them)
+		{
+			if (rightStickLeft || homePressed || lPlusRPlusStart || oneTwoPlus || l3PlusR3) return true;
 		}
 	}
 	return false;

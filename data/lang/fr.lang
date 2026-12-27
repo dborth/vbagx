@@ -1251,3 +1251,18 @@ msgstr "Impossible d'enregistrer les favoris !"
 
 msgid "Invalid favorite entry!"
 msgstr "Entrée de favori invalide !"
+
+msgid "General Mappings"
+msgstr "Touches générales"
+
+msgid "Menu Toggle"
+msgstr "Ouvrir le menu"
+
+msgid "Default (All Enabled)"
+msgstr "Par défaut (tout activé)"
+
+msgid "Home / Right Stick"
+msgstr "Home / stick droit"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""

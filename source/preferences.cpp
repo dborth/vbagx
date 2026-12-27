@@ -260,6 +260,7 @@ preparePrefsData ()
 
 	createXMLSetting("displayFrameRate", "Show Framerate", toStr(EmuSettings.displayFrameRate));
 	createXMLSetting("turboModeEnabled", "Turbo Mode Enabled", BtoStr(EmuSettings.turboModeEnabled));
+	createXMLSetting("gamepadMenuToggle", "Gamepad Menu Toggle", toStr(EmuSettings.gamepadMenuToggle));
 	createXMLSetting("offsetMinutesUtc", "Offset from UTC (minutes)", toStr(EmuSettings.offsetMinutesUtc));
 
 	createXMLSection("Controller", "Controller Settings");
@@ -610,6 +611,7 @@ static bool decodePrefsData ()
 
 	loadXMLSetting(&EmuSettings.displayFrameRate, "displayFrameRate");
 	loadXMLSetting(&EmuSettings.turboModeEnabled, "turboModeEnabled");
+	loadXMLSetting(&EmuSettings.gamepadMenuToggle, "gamepadMenuToggle");
 	loadXMLSetting(&EmuSettings.offsetMinutesUtc, "offsetMinutesUtc");
 
 	mxmlDelete(xml);
@@ -715,6 +717,8 @@ void FixInvalidSettings()
 #endif
 	if(!(EmuSettings.videoMode >= VIDEOMODE_AUTO && EmuSettings.videoMode < VIDEOMODE_LENGTH))
 		EmuSettings.videoMode = VIDEOMODE_AUTO;
+	if(!(EmuSettings.gamepadMenuToggle >= GAMEPAD_MENU_TOGGLE_DEFAULT && EmuSettings.gamepadMenuToggle < GAMEPAD_MENU_TOGGLE_LENGTH))
+		EmuSettings.gamepadMenuToggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
 	if(!(EmuSettings.displayFrameRate >= FRAMERATE_OFF && EmuSettings.displayFrameRate < FRAMERATE_LENGTH))
 		EmuSettings.displayFrameRate = FRAMERATE_OFF;
 	if(!(EmuSettings.wiimoteOrientation >= WIIMOTE_ORIENTATION_VERTICAL && EmuSettings.wiimoteOrientation < WIIMOTE_ORIENTATION_LENGTH))
@@ -836,6 +840,7 @@ void DefaultSettings()
 	EmuSettings.displayFrameRate = FRAMERATE_OFF;
 	EmuSettings.gbaFrameSkip = true; // Turn auto-frameskip on for GBA games
 	EmuSettings.turboModeEnabled = true; // Enabled by default
+	EmuSettings.gamepadMenuToggle = GAMEPAD_MENU_TOGGLE_DEFAULT;
 
 	EmuSettings.wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL;
 #ifdef HW_RVL

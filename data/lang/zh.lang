@@ -1251,3 +1251,18 @@ msgstr "无法保存收藏！"
 
 msgid "Invalid favorite entry!"
 msgstr "无效的收藏项！"
+
+msgid "General Mappings"
+msgstr "通用映射"
+
+msgid "Menu Toggle"
+msgstr "菜单开关"
+
+msgid "Default (All Enabled)"
+msgstr "预设（全启动）"
+
+msgid "Home / Right Stick"
+msgstr "HOME 键 / 右摇杆"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr "L+R+开始键 / 1+2+加号键"

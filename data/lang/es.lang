@@ -1251,3 +1251,18 @@ msgstr "¡No se pudieron guardar los favoritos!"
 
 msgid "Invalid favorite entry!"
 msgstr "¡Entrada de favorito inválida!"
+
+msgid "General Mappings"
+msgstr "Controles generales"
+
+msgid "Menu Toggle"
+msgstr "Alternar menú"
+
+msgid "Default (All Enabled)"
+msgstr "Predeterminado (todo activado)"
+
+msgid "Home / Right Stick"
+msgstr "Home / palanca derecha"
+
+msgid "L+R+Start / 1+2+Plus"
+msgstr ""
