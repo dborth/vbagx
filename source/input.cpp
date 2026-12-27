@@ -747,7 +747,10 @@ bool isMenuRequested()
 			(pad.hw_buttons_h[INPUT_HW_SWITCH_JOYCON_L] & leftJoyConMenu) == leftJoyConMenu)
 			lPlusRPlusStart = true;
 
-		if (rightStickLeft || lPlusRPlusStart || homePressed)
+		const uint32_t sticks = INPUT_THUMB_L | INPUT_THUMB_R;
+		const bool l3PlusR3 = (pad.buttons_h & sticks) == sticks;
+
+		if (rightStickLeft || lPlusRPlusStart || homePressed || l3PlusR3)
 		{
 			return true; 
 		}

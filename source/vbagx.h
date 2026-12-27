@@ -198,6 +198,7 @@ struct SEmuSettings
 	int		musicVolume;
 	int		sfxVolume;
 	bool	rumble;
+	bool	stickPointer; // the left stick moves a pointer in the menu
 	int 	language;
 	int		previewImage;
 	int		browserView;	// BROWSERVIEW_*

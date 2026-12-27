@@ -40,6 +40,7 @@
 #include "input.h"
 #include "filelist.h"
 #include "menu.h"
+#include "drivers/InputController.h"
 #include "mappingui.h"
 #include "menupopover.h"
 #include "gamesettings.h"
@@ -3362,6 +3363,13 @@ static int MenuGameSaves()
 	return selection;
 }
 
+//! Steps a zero-based setting one way or the other, wrapping around
+template<typename T>
+static void StepSetting(T & value, int dir, int count)
+{
+	value = static_cast<T>((static_cast<int>(value) + dir + count) % count);
+}
+
 /****************************************************************************
  * MenuGameSettings
  ***************************************************************************/
@@ -3508,6 +3516,7 @@ static int MenuGameCheats()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	uint16_t i = 0;
 	OptionList options;
 
@@ -3544,7 +3553,7 @@ static int MenuGameCheats()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
 
 		if(ret >= 0)
 		{
@@ -3764,6 +3773,7 @@ static int MenuSettingsVideo()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -3826,24 +3836,21 @@ static int MenuSettingsVideo()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.videoMode++;
-				if(EmuSettings.videoMode >= VIDEOMODE_LENGTH)
-					EmuSettings.videoMode = VIDEOMODE_AUTO;
+				StepSetting(EmuSettings.videoMode, dir, VIDEOMODE_LENGTH);
 				break;
 
 			case 1:
-				EmuSettings.videoAspectRatioCorrection++;
-				if (EmuSettings.videoAspectRatioCorrection >= SCALING_LENGTH)
-					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
+				StepSetting(EmuSettings.videoAspectRatioCorrection, dir, SCALING_LENGTH);
 				// disable Widescreen correction on Wii, Wii U and Switch - determined automatically
 				#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 				if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
-					EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
+					StepSetting(EmuSettings.videoAspectRatioCorrection, dir, SCALING_LENGTH);
 				#endif
 				break;
 
@@ -3852,16 +3859,12 @@ static int MenuSettingsVideo()
 				break;
 
 			case 3:
-				EmuSettings.videoHardwareSoften++;
-				if(EmuSettings.videoHardwareSoften >= VIDEO_HW_SOFTEN_LENGTH)
-					EmuSettings.videoHardwareSoften = VIDEO_HW_SOFTEN_OFF;
+				StepSetting(EmuSettings.videoHardwareSoften, dir, VIDEO_HW_SOFTEN_LENGTH);
 				break;
 
 #if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			case 4:
-				EmuSettings.videoUpscalingFilter++;
-				if (EmuSettings.videoUpscalingFilter >= NUM_UPSCALE_FILTERS)
-					EmuSettings.videoUpscalingFilter = UPSCALE_NONE;
+				StepSetting(EmuSettings.videoUpscalingFilter, dir, NUM_UPSCALE_FILTERS);
 				break;
 #endif
 
@@ -3870,23 +3873,19 @@ static int MenuSettingsVideo()
 				break;
 
 			case 6:
-				ScreenZoomWindow();
+				if(!step) ScreenZoomWindow();
 				break;
 
 			case 7:
 				if(IsGBAGame()) {
-					EmuSettings.gbaFixed++;
-					if(EmuSettings.gbaFixed > 3)
-						EmuSettings.gbaFixed = 0;
+					StepSetting(EmuSettings.gbaFixed, dir, 4);
 				} else {
-					EmuSettings.gbFixed++;
-					if(EmuSettings.gbFixed > 3)
-						EmuSettings.gbFixed = 0;
+					StepSetting(EmuSettings.gbFixed, dir, 4);
 				}
 				break;
 
 			case 8:
-				ScreenPositionWindow();
+				if(!step) ScreenPositionWindow();
 				break;
 		}
 
@@ -3980,6 +3979,7 @@ static int MenuSettingsEmulation()
 {
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	bool firstRun = true;
 	OptionList options;
 
@@ -4049,7 +4049,8 @@ static int MenuSettingsEmulation()
 	while(selection == MENU_NONE)
 	{
 		if(!UpdateGui()) return MENU_EXIT;
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		if (ret >= 0 && ret < options.length) {
 			switch (optionMap[ret]) {
@@ -4063,21 +4064,22 @@ static int MenuSettingsEmulation()
 					break;
 				case SET_FRAMESKIP:  EmuSettings.gbaFrameSkip = !EmuSettings.gbaFrameSkip; break;
 				case SET_HW:
-					if (++EmuSettings.gbHardware >= GBHARDWARE_LENGTH) EmuSettings.gbHardware = GBHARDWARE_AUTO;
+					StepSetting(EmuSettings.gbHardware, dir, GBHARDWARE_LENGTH);
 					break;
 				case SET_SGB_BORDER:
-					if (++EmuSettings.sgbBorder >= SGBBORDER_LENGTH) EmuSettings.sgbBorder = SGBBORDER_OFF;
+					StepSetting(EmuSettings.sgbBorder, dir, SGBBORDER_LENGTH);
 					break;
-				case SET_CUSTOM_PAL: selection = MENU_GAMESETTINGS_PALETTE; break;
+				case SET_CUSTOM_PAL: if(!step) selection = MENU_GAMESETTINGS_PALETTE; break;
 				case SET_MONO_PAL:   EmuSettings.basicPalette ^= 1; break;
 				case SET_MONO_COLOR: EmuSettings.colorize = !EmuSettings.colorize; break;
 				case SET_TURBO:      EmuSettings.turboModeEnabled = !EmuSettings.turboModeEnabled; break;
 				case SET_FPS:
-					if (++EmuSettings.displayFrameRate >= FRAMERATE_LENGTH) EmuSettings.displayFrameRate = FRAMERATE_OFF;
+					StepSetting(EmuSettings.displayFrameRate, dir, FRAMERATE_LENGTH);
 					break;
 				case SET_UTC:
-					EmuSettings.offsetMinutesUtc += 15;
+					EmuSettings.offsetMinutesUtc += 15 * dir;
 					if (EmuSettings.offsetMinutesUtc > 60*14) EmuSettings.offsetMinutesUtc = -60*12;
+					else if (EmuSettings.offsetMinutesUtc < -60*12) EmuSettings.offsetMinutesUtc = 60*14;
 					break;
 				default: break;
 			}
@@ -4223,6 +4225,7 @@ static int MenuSettings()
 			if(choice == 1) {
 				DefaultSettings();
 				ApplySettings();
+				SetStickPointerEnabled(EmuSettings.stickPointer);
 				RunWithGuiUpdates(AutoDetectDevicesTask);
 			}
 		}
@@ -4241,6 +4244,7 @@ static int MenuSettingsStorage()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4282,40 +4286,41 @@ static int MenuSettingsStorage()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.loadDevice = getNextLoadDevice(EmuSettings.loadDevice);
+				EmuSettings.loadDevice = getNextLoadDevice(EmuSettings.loadDevice, dir);
 				break;
 
 			case 1:
-				EmuSettings.saveDevice = getNextSaveDevice(EmuSettings.saveDevice);
+				EmuSettings.saveDevice = getNextSaveDevice(EmuSettings.saveDevice, dir);
 				break;
 
 			case 2:
-				OnScreenKeyboard(EmuSettings.loadFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.loadFolder, MAXPATHLEN);
 				break;
 
 			case 3:
-				OnScreenKeyboard(EmuSettings.saveFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.saveFolder, MAXPATHLEN);
 				break;
 
 			case 4:
-				OnScreenKeyboard(EmuSettings.cheatFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.cheatFolder, MAXPATHLEN);
 				break;
 
 			case 5:
-				OnScreenKeyboard(EmuSettings.screenshotsFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.screenshotsFolder, MAXPATHLEN);
 				break;
 
 			case 6:
-				OnScreenKeyboard(EmuSettings.coverFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.coverFolder, MAXPATHLEN);
 				break;
 
 			case 7:
-				OnScreenKeyboard(EmuSettings.artworkFolder, MAXPATHLEN);
+				if(!step) OnScreenKeyboard(EmuSettings.artworkFolder, MAXPATHLEN);
 				break;
 		}
 
@@ -4493,6 +4498,7 @@ static int MenuSettingsMenu()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4520,6 +4526,7 @@ static int MenuSettingsMenu()
 	sprintf(options.name[i++], "Language");
 	sprintf(options.name[i++], "Preview Image");
 	sprintf(options.name[i++], "Game List View");
+	sprintf(options.name[i++], "Left Stick Pointer");
 	options.length = i;
 
 	for(i=0; i < options.length; i++)
@@ -4550,36 +4557,36 @@ static int MenuSettingsMenu()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
+		const int dir = step ? step : 1;
 
 		switch (ret)
 		{
 			case 0:
-				EmuSettings.exitAction++;
 				#ifdef HW_RVL
-				if(EmuSettings.exitAction >= EXITACTION_WII_LENGTH)
-					EmuSettings.exitAction = EXITACTION_WII_AUTO;
+				StepSetting(EmuSettings.exitAction, dir, EXITACTION_WII_LENGTH);
 				#elif HW_DOL
-				if(EmuSettings.exitAction >= EXITACTION_GC_LENGTH)
-					EmuSettings.exitAction = EXITACTION_GC_RETURN_TO_LOADER;
+				StepSetting(EmuSettings.exitAction, dir, EXITACTION_GC_LENGTH);
 				#endif
 				break;
 			case 1:
-				EmuSettings.wiimoteOrientation++;
-				if(EmuSettings.wiimoteOrientation >= WIIMOTE_ORIENTATION_LENGTH)
-					EmuSettings.wiimoteOrientation = WIIMOTE_ORIENTATION_VERTICAL;
+				StepSetting(EmuSettings.wiimoteOrientation, dir, WIIMOTE_ORIENTATION_LENGTH);
 				platform->getInput()->setWiimoteOrientation(EmuSettings.wiimoteOrientation);
 				break;
 			case 2:
-				EmuSettings.musicVolume += 10;
+				EmuSettings.musicVolume += 10 * dir;
 				if(EmuSettings.musicVolume > 100)
 					EmuSettings.musicVolume = 0;
+				else if(EmuSettings.musicVolume < 0)
+					EmuSettings.musicVolume = 100;
 				GuiSound::setDefaultVolume(VOLUME_TYPE::MUSIC, EmuSettings.musicVolume);
 				break;
 			case 3:
-				EmuSettings.sfxVolume += 10;
+				EmuSettings.sfxVolume += 10 * dir;
 				if(EmuSettings.sfxVolume > 100)
 					EmuSettings.sfxVolume = 0;
+				else if(EmuSettings.sfxVolume < 0)
+					EmuSettings.sfxVolume = 100;
 				GuiSound::setDefaultVolume(VOLUME_TYPE::SFX, EmuSettings.sfxVolume);
 				break;
 			case 4:
@@ -4587,22 +4594,19 @@ static int MenuSettingsMenu()
 				platform->getInput()->setRumbleEnabled(EmuSettings.rumble);
 				break;
 			case 5:
-				EmuSettings.language++;
-				
-				if(EmuSettings.language == LANG_TRAD_CHINESE) // skip (not supported)
-					EmuSettings.language = LANG_KOREAN;
-				else if(EmuSettings.language >= LANG_LENGTH)
-					EmuSettings.language = LANG_JAPANESE;
+				do {
+					StepSetting(EmuSettings.language, dir, LANG_LENGTH);
+				} while(EmuSettings.language == LANG_TRAD_CHINESE); // not supported
 				break;			
 			case 6:
-				EmuSettings.previewImage++;
-				if(EmuSettings.previewImage >= PREVIEWIMAGE_LENGTH)
-					EmuSettings.previewImage = PREVIEWIMAGE_SCREENSHOT;
+				StepSetting(EmuSettings.previewImage, dir, PREVIEWIMAGE_LENGTH);
 				break;
 			case 7:
-				EmuSettings.browserView++;
-				if(EmuSettings.browserView >= BROWSERVIEW_LENGTH)
-					EmuSettings.browserView = BROWSERVIEW_LIST;
+				StepSetting(EmuSettings.browserView, dir, BROWSERVIEW_LENGTH);
+				break;
+			case 8:
+				EmuSettings.stickPointer = !EmuSettings.stickPointer;
+				SetStickPointerEnabled(EmuSettings.stickPointer);
 				break;
 		}
 
@@ -4683,6 +4687,8 @@ static int MenuSettingsMenu()
 				case BROWSERVIEW_GRID: sprintf(options.value[7], "Grid"); break;
 				default: sprintf(options.value[7], "List"); break;
 			}
+			sprintf (options.value[8], "%s", EmuSettings.stickPointer ? "On" : "Off");
+
 			optionBrowser.triggerUpdate();
 		}
 
@@ -4704,6 +4710,7 @@ static int MenuSettingsNetwork()
 
 	int selection = MENU_NONE;
 	int ret;
+	int step;
 	int i = 0;
 	bool firstRun = true;
 	OptionList options;
@@ -4741,24 +4748,24 @@ static int MenuSettingsNetwork()
 	{
 		if(!UpdateGui()) return MENU_EXIT;
 
-		ret = optionBrowser.getClickedOption();
+		ret = optionBrowser.getChangedOption(step);
 
 		switch (ret)
 		{
 			case 0:
-				OnScreenKeyboard(EmuSettings.smbShare.host, sizeof(EmuSettings.smbShare.host));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.host, sizeof(EmuSettings.smbShare.host));
 				break;
 
 			case 1:
-				OnScreenKeyboard(EmuSettings.smbShare.share, sizeof(EmuSettings.smbShare.share));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.share, sizeof(EmuSettings.smbShare.share));
 				break;
 
 			case 2:
-				OnScreenKeyboard(EmuSettings.smbShare.user, sizeof(EmuSettings.smbShare.user));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.user, sizeof(EmuSettings.smbShare.user));
 				break;
 
 			case 3:
-				OnScreenKeyboard(EmuSettings.smbShare.password, sizeof(EmuSettings.smbShare.password));
+				if(!step) OnScreenKeyboard(EmuSettings.smbShare.password, sizeof(EmuSettings.smbShare.password));
 				break;
 		}
 
@@ -5619,6 +5626,7 @@ void MainMenu (int selection)
 		firstRun = false;
 
 		LoadPrefs();
+		SetStickPointerEnabled(EmuSettings.stickPointer);
 
 		if(RunOnWorkerThread(FirstRunTask)) {
 			while(!IsWorkerThreadFinished()) {

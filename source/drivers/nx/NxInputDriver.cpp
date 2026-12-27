@@ -531,6 +531,7 @@ void NxInputDriver::update() {
 		// which wins if both are due.
 		static constexpr int kTapOnFrames = 1;
 		static constexpr int kTapGapFrames = 3;
+		static constexpr float kMenuAmplitude = 0.15f;
 		static constexpr float kTapAmplitude = 0.2f;
 
 		if (tapPending[i]) {
@@ -566,6 +567,6 @@ void NxInputDriver::update() {
 
 		refreshVibrationDevices(i);
 		// A light tap for menu ticks, lighter still for a touch tap, full strength for the game
-		sendVibration(i, motorOn, gameWantRumble ? 1.0f : menuWantRumble ? 0.4f : kTapAmplitude);
+		sendVibration(i, motorOn, gameWantRumble ? 1.0f : menuWantRumble ? kMenuAmplitude : kTapAmplitude);
 	}
 }
