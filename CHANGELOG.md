@@ -8,6 +8,8 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 * **Map ABXY to Right Stick.** The right stick can stand in for the face buttons
 * **Menu Toggle.** Chooses which buttons open the in-game menu: the default (all of the usual combinations), Home or right stick, L + R + Start/+, L3 + R3, **Plus + Minus** or **ZL + ZR**. A controller that cannot make the chosen combination keeps the default ones
 * **1 + 2 + +** on a Wiimote now opens the in-game menu
+* Fixed Super Game Boy borders taken from the game not being saved to the `borders` folder on Wii U, Switch and Linux, or on GameCube and Wii with a CPU video filter on
+* Fixed a Super Game Boy border sometimes being saved before the game had drawn it. A blank or incomplete PNG saved this way can be deleted from the `borders` folder, and it is saved again the next time you play
 
 ## 3.1.0 - December 24, 2026
 * **Nintendo Switch.** A native build for Switch, run from the Homebrew Menu, in handheld and docked mode with output up to 1080p. Menus, sound, saves, cheats, the game list, and storage (SD, up to three USB drives, and SMB network shares) all work as on the other versions, with the touch screen in the menus and the **ScaleFX** and **Sharp Bilinear** upscalers plus scanlines. Pro Controller, Joy-Con pairs, handheld mode and a single sideways Joy-Con each have their own button mappings, tilt games work with the motion sensors, and the in-game menu opens with the right stick or L + R + +, since the Switch does not give applications the HOME button. Pressing HOME, sleeping the console, or closing the software saves first. Saves and snapshots are interchangeable with the Wii, Wii U and GameCube versions. See [README.md](https://github.com/dborth/vbagx#switch).

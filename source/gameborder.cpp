@@ -38,7 +38,7 @@ void SgbBorderExtractor::reset(bool isSgbGame, bool borderAlreadyLoaded) {
 // buffer[0], i.e. the game hasn't painted a border yet.
 static bool rowIsUniform(const uint16_t* buffer, int y, int xStart, int xEnd, uint16_t reference) {
 	for (int x = xStart; x < xEnd; x++) {
-		if (buffer[SGB_FRAME_WIDTH * y + x] != reference)
+		if (buffer[SGB_FRAME_STRIDE * y + x] != reference)
 			return false;
 	}
 	return true;
@@ -65,9 +65,9 @@ bool SgbBorderExtractor::isBorderAreaEmpty(const uint16_t *buffer) {
 	return true;
 }
 
-bool SgbBorderExtractor::processFrame(const uint16_t *buffer, int gbWidth, int gbHeight) {
+void SgbBorderExtractor::processFrame(const uint16_t *buffer, int gbWidth, int gbHeight) {
 	if (!isActive || gbWidth != SGB_FRAME_WIDTH || gbHeight != SGB_FRAME_HEIGHT)
-		return false;
+		return;
 
 	scanThrottle++;
 	if (scanThrottle >= 60) {
@@ -75,10 +75,13 @@ bool SgbBorderExtractor::processFrame(const uint16_t *buffer, int gbWidth, int g
 		if (!isBorderAreaEmpty(buffer)) {
 			BorderManager::save(buffer);
 			isActive = false; // Permanently disable for session
-			return true;
+
+			int bw = 0, bh = 0;
+			uint8_t* borderPixels = BorderManager::load(nullptr, nullptr, bw, bh);
+			if (borderPixels)
+				gameBorder.setBorder(borderPixels, bw, bh);
 		}
 	}
-	return false;
 }
 
 char * BorderManager::getPNGBorderPath(const char* title) {
@@ -183,11 +186,11 @@ void BorderManager::save(const void* buffer) {
 	if (!rgb24) goto cleanup;
 
 	// buffer is the raw, linear (not GX-tiled) SGB framebuffer capture,
-	// RGB555 pixels with a 258-pixel row stride - just convert to RGB24
+	// RGB555 pixels with a padded row stride - just convert to RGB24
 	{
 		const uint16_t* src = (const uint16_t*) buffer;
 		for (int y = 0; y < SGB_FRAME_HEIGHT; y++) {
-			const uint16_t* srcRow = src + y * 258;
+			const uint16_t* srcRow = src + y * SGB_FRAME_STRIDE;
 			uint8_t* dstRow = rgb24 + y * SGB_FRAME_WIDTH * 3;
 			for (int x = 0; x < SGB_FRAME_WIDTH; x++) {
 				uint16_t color = srcRow[x];

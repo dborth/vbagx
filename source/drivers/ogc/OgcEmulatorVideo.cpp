@@ -730,19 +730,6 @@ void* OgcEmulatorVideo::applyBorderToGxTexture(void *textureBase, int gbWidth, i
 	return (uint8_t*)textureBase + offsetBytes;
 }
 
-long long int* OgcEmulatorVideo::processFrameAndGetDest(void* textureBase, const uint16_t* frameBuffer, int gbWidth, int gbHeight) {
-    if (sgbBorderExtractor.processFrame(frameBuffer, gbWidth, gbHeight)) {
-        // Scraper succeeded - load the PNG it just created
-        int bw = 0, bh = 0;
-        uint8_t* borderPixels = BorderManager::load(nullptr, nullptr, bw, bh);
-        if (borderPixels) {
-            gameBorder.setBorder(borderPixels, bw, bh);
-        }
-    }
-
-    return (long long int*)applyBorderToGxTexture(textureBase, gbWidth, gbHeight);
-}
-
 // texturemem lives in the mode-specific mspace, which SwitchMemoryModeMenu()
 // destroys - so it must be copied out to a plain malloc()'d buffer
 // (survives the switch) before that happens.
@@ -1010,7 +997,7 @@ static void MakeTextureVBA_Dynamic(const void *src, void *dst, s32 width, s32 he
  ****************************************************************************/
 void OgcEmulatorVideo::writeFrameToTextureMemory(u8* srcBuffer, void* textureBase, int width, int height)
 {
-	long long int* dst_ptr = processFrameAndGetDest(textureBase, (const uint16_t*)srcBuffer, width, height);
+	long long int* dst_ptr = (long long int*)applyBorderToGxTexture(textureBase, width, height);
 
 	int targetWidth  = gameBorder.hasBorder() ? gameBorder.getWidth()  : width;
 	int targetHeight = gameBorder.hasBorder() ? gameBorder.getHeight() : height;

@@ -1190,6 +1190,9 @@ static int srcHeight = 0;
 
 void systemDrawScreen()
 {
+	// Capture an SGB game's own border (does nothing unless one is wanted)
+	sgbBorderExtractor.processFrame((const uint16_t*)pix, srcWidth, srcHeight);
+
 	platform->getVideo()->getEmulatorVideo()->presentFrame(srcWidth, srcHeight);
 
 	renderFrameCount++;

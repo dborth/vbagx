@@ -40,7 +40,6 @@ class OgcEmulatorVideo : public EmulatorVideoDriver
 		//! the next readFrameRGB24() call.
 		uint8_t* screenshotSnapshot = nullptr;
 
-		long long int* processFrameAndGetDest(void* textureBase, const uint16_t* frameBuffer, int gbWidth, int gbHeight);
 		void writeFrameToTextureMemory(u8* srcBuffer, void* textureBase, int width, int height);
 		void* applyBorderToGxTexture(void *textureBase, int gbWidth, int gbHeight);
 		void tileRGBA8ToGxTexture(const uint8_t *rgba, int width, int height, void *dst);

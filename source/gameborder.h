@@ -20,6 +20,7 @@
 // exact layout -- keep them in sync if any of these ever change.
 static const int SGB_FRAME_WIDTH   = 256;
 static const int SGB_FRAME_HEIGHT  = 224;
+static const int SGB_FRAME_STRIDE  = SGB_FRAME_WIDTH + 2; // the core pads each row by 2 pixels
 static const int SGB_SCREEN_WIDTH  = 160;
 static const int SGB_SCREEN_HEIGHT = 144;
 static const int SGB_BORDER_TOP    = 40;
@@ -41,8 +42,9 @@ public:
 	// Resets monitoring state during ROM initialization
 	void reset(bool isSgbGame, bool borderAlreadyLoaded);
 
-	// The hot-loop hook. Returns true if a border was successfully scraped this frame.
-	bool processFrame(const uint16_t* buffer, int gbWidth, int gbHeight);
+	// The hot-loop hook, called for every frame drawn. Once the game has painted
+	// its border, saves it to the borders folder and loads it into gameBorder.
+	void processFrame(const uint16_t* buffer, int gbWidth, int gbHeight);
 };
 
 class BorderManager {
