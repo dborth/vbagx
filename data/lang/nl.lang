@@ -16,6 +16,9 @@ msgstr "Schijf niet gevonden!"
 msgid "Gamepad"
 msgstr "Gamepad"
 
+msgid "Home"
+msgstr "Thuis"
+
 msgid "Home Folder"
 msgstr "Thuismap"
 
@@ -247,6 +250,15 @@ msgstr "Netwerk"
 msgid "Network Share"
 msgstr "Gedeelde map"
 
+msgid "Network is not available."
+msgstr "Netwerk is niet beschikbaar."
+
+msgid "Network share did not respond."
+msgstr "De gedeelde map reageert niet."
+
+msgid "Network share host/name is blank."
+msgstr "Host/naam van de gedeelde map is leeg."
+
 msgid "Network shares are not available on Linux."
 msgstr "Gedeelde mappen zijn niet beschikbaar op Linux."
 
@@ -420,6 +432,9 @@ msgstr "Verbinden met de gedeelde map is mislukt."
 
 msgid "Unable to initialize network!"
 msgstr "Kan netwerk niet initialiseren!"
+
+msgid "Unknown network share error."
+msgstr "Onbekende fout met de gedeelde map."
 
 msgid "Unrecognized DVD format."
 msgstr "Onbekend DVD formaat."

@@ -19,6 +19,9 @@ msgstr "Laufwerk nicht gefunden!"
 msgid "Gamepad"
 msgstr "Gamepad"
 
+msgid "Home"
+msgstr "Home"
+
 msgid "Home Folder"
 msgstr "Home-Ordner"
 
@@ -250,6 +253,15 @@ msgstr "Netzwerk"
 msgid "Network Share"
 msgstr "Netzwerk Share"
 
+msgid "Network is not available."
+msgstr "Netzwerk ist nicht verfügbar."
+
+msgid "Network share did not respond."
+msgstr "Netzwerk Share antwortet nicht."
+
+msgid "Network share host/name is blank."
+msgstr "Host/Name des Netzwerk Shares ist leer."
+
 msgid "Network shares are not available on Linux."
 msgstr "Netzwerk Shares sind unter Linux nicht verfügbar."
 
@@ -423,6 +435,9 @@ msgstr "Verbinden mit dem Share ist fehlgeschlagen."
 
 msgid "Unable to initialize network!"
 msgstr "Netzwerk konnte nicht initialisiert werden!"
+
+msgid "Unknown network share error."
+msgstr "Unbekannter Netzwerk Share Fehler."
 
 msgid "Unrecognized DVD format."
 msgstr "Unbekanntes DVD Format."

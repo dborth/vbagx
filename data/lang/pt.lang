@@ -19,6 +19,9 @@ msgstr "Drive não encontrado!"
 msgid "Gamepad"
 msgstr "Comando"
 
+msgid "Home"
+msgstr "Pessoal"
+
 msgid "Home Folder"
 msgstr "Pasta pessoal"
 
@@ -250,6 +253,15 @@ msgstr "Rede"
 msgid "Network Share"
 msgstr "Partilha de Rede"
 
+msgid "Network is not available."
+msgstr "A rede não está disponível."
+
+msgid "Network share did not respond."
+msgstr "A partilha de rede não respondeu."
+
+msgid "Network share host/name is blank."
+msgstr "O anfitrião/nome da partilha de rede está em branco."
+
 msgid "Network shares are not available on Linux."
 msgstr "As partilhas de rede não estão disponíveis no Linux."
 
@@ -426,6 +438,9 @@ msgstr "Não foi possível ligar à partilha."
 
 msgid "Unable to initialize network!"
 msgstr "Não foi possível iniciar ligação!"
+
+msgid "Unknown network share error."
+msgstr "Erro desconhecido na partilha de rede."
 
 msgid "Unrecognized DVD format."
 msgstr "Formato de DVD desconhecido."

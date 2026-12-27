@@ -19,6 +19,9 @@ msgstr "ドライブが見つかりません"
 msgid "Gamepad"
 msgstr "ゲームパッド"
 
+msgid "Home"
+msgstr "ホーム"
+
 msgid "Home Folder"
 msgstr "ホームフォルダ"
 
@@ -250,6 +253,15 @@ msgstr "ネットワーク"
 msgid "Network Share"
 msgstr "ネットワーク共有"
 
+msgid "Network is not available."
+msgstr "ネットワークを利用できません"
+
+msgid "Network share did not respond."
+msgstr "ネットワーク共有から応答がありません"
+
+msgid "Network share host/name is blank."
+msgstr "ネットワーク共有のホスト名/共有名が空です"
+
 msgid "Network shares are not available on Linux."
 msgstr "Linuxではネットワーク共有を利用できません"
 
@@ -429,6 +441,9 @@ msgstr "共有に接続できません"
 
 msgid "Unable to initialize network!"
 msgstr "接続できませんでした"
+
+msgid "Unknown network share error."
+msgstr "ネットワーク共有の不明なエラーです"
 
 msgid "Unrecognized DVD format."
 msgstr "認識できないDVD形式です"
