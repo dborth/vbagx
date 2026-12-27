@@ -10,6 +10,27 @@ msgstr "Bist du sicher das du deine Tastenbelegung zurücksetzten willst?"
 msgid "Are you sure that you want to reset your settings?"
 msgstr "Bist du sicher das du die Einstellungen zurücksetzten willst?"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "Standard (rechter Stick / Joy-Con-Stick-Klick)"
+
+msgid "Drive not found!"
+msgstr "Laufwerk nicht gefunden!"
+
+msgid "Gamepad"
+msgstr "Gamepad"
+
+msgid "Home Folder"
+msgstr "Home-Ordner"
+
+msgid "Host and share must be filled in."
+msgstr "Host und Share müssen ausgefüllt sein."
+
+msgid "Keyboard + Mouse"
+msgstr "Tastatur + Maus"
+
+msgid "Left Stick Pointer"
+msgstr "Zeiger mit linkem Stick"
+
 msgid "Maintain Aspect Ratio"
 msgstr "Bildschirmverhältnis"
 
@@ -229,6 +250,9 @@ msgstr "Netzwerk"
 msgid "Network Share"
 msgstr "Netzwerk Share"
 
+msgid "Network shares are not available on Linux."
+msgstr "Netzwerk Shares sind unter Linux nicht verfügbar."
+
 msgid "New"
 msgstr "Neu"
 
@@ -334,6 +358,9 @@ msgstr "Rechts"
 msgid "RIGHT"
 msgstr "RECHTS"
 
+msgid "Right Stick"
+msgstr "Rechter Stick"
+
 msgid "Rumble"
 msgstr "Vibration"
 
@@ -387,6 +414,12 @@ msgstr "Spanisch"
 
 msgid "Stretch to Fit"
 msgstr "Strecken zum Einpassen"
+
+msgid "The server did not answer."
+msgstr "Der Server hat nicht geantwortet."
+
+msgid "Unable to connect to the share."
+msgstr "Verbinden mit dem Share ist fehlgeschlagen."
 
 msgid "Unable to initialize network!"
 msgstr "Netzwerk konnte nicht initialisiert werden!"
@@ -600,9 +633,6 @@ msgstr "Leer, bis du spielst"
 
 msgid "Emulation"
 msgstr ""
-
-msgid "Enable Turbo Mode"
-msgstr "Turbo-Modus aktivieren"
 
 msgid "Error extracting ZIP file!"
 msgstr "Fehler beim Entpacken der ZIP-Datei!"
@@ -1152,9 +1182,6 @@ msgstr "Den Spielstand in seine Datei schreiben"
 
 msgid "can jump back to it any time."
 msgstr "jederzeit dorthin zurückspringen kannst."
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr ""
 
 msgid "hq2x"
 msgstr ""

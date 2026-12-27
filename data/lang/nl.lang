@@ -7,6 +7,27 @@ msgstr "Weet je zeker dat je de knoppentoewijzing wilt resetten?"
 msgid "Are you sure that you want to reset your settings?"
 msgstr "Weet je zeker dat je de instellingen wilt wissen?"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "Standaard (rechter stick / Joy-Con-stickklik)"
+
+msgid "Drive not found!"
+msgstr "Schijf niet gevonden!"
+
+msgid "Gamepad"
+msgstr "Gamepad"
+
+msgid "Home Folder"
+msgstr "Thuismap"
+
+msgid "Host and share must be filled in."
+msgstr "Host en gedeelde map moeten ingevuld zijn."
+
+msgid "Keyboard + Mouse"
+msgstr "Toetsenbord + muis"
+
+msgid "Left Stick Pointer"
+msgstr "Aanwijzer linkerstick"
+
 msgid "Maintain Aspect Ratio"
 msgstr "Behoud Beeldverhouding"
 
@@ -226,6 +247,9 @@ msgstr "Netwerk"
 msgid "Network Share"
 msgstr "Gedeelde map"
 
+msgid "Network shares are not available on Linux."
+msgstr "Gedeelde mappen zijn niet beschikbaar op Linux."
+
 msgid "New"
 msgstr "Nieuw"
 
@@ -331,6 +355,9 @@ msgstr "Rechts"
 msgid "RIGHT"
 msgstr "RECHTS"
 
+msgid "Right Stick"
+msgstr "Rechter stick"
+
 msgid "Rumble"
 msgstr "Tril"
 
@@ -384,6 +411,12 @@ msgstr "Spaans"
 
 msgid "Stretch to Fit"
 msgstr "Uitrekken tot passend"
+
+msgid "The server did not answer."
+msgstr "De server heeft niet geantwoord."
+
+msgid "Unable to connect to the share."
+msgstr "Verbinden met de gedeelde map is mislukt."
 
 msgid "Unable to initialize network!"
 msgstr "Kan netwerk niet initialiseren!"
@@ -591,9 +624,6 @@ msgstr "Leeg totdat je speelt"
 
 msgid "Emulation"
 msgstr "Emulatie"
-
-msgid "Enable Turbo Mode"
-msgstr "Turbomodus inschakelen"
 
 msgid "Error extracting ZIP file!"
 msgstr "Fout bij het uitpakken van het ZIP-bestand!"
@@ -1152,9 +1182,6 @@ msgstr "Ja"
 
 msgid "can jump back to it any time."
 msgstr "er op elk moment naar terug kunt springen."
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr ""
 
 msgid "hq2x"
 msgstr ""

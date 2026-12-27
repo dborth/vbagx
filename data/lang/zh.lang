@@ -43,11 +43,35 @@ msgstr "Caps"
 msgid "Catalan"
 msgstr "加泰罗尼亚语"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "预设（右摇杆 / Joy-Con 摇杆按下）"
+
+msgid "Drive not found!"
+msgstr "未找到驱动器！"
+
+msgid "Gamepad"
+msgstr "游戏手柄"
+
+msgid "Home Folder"
+msgstr "主目录"
+
+msgid "Host and share must be filled in."
+msgstr "必须填写主机和共享名称。"
+
+msgid "Keyboard + Mouse"
+msgstr "键盘 + 鼠标"
+
+msgid "Left Stick Pointer"
+msgstr "左摇杆指针"
+
+msgid "Network shares are not available on Linux."
+msgstr "Linux 上无法使用网络共享。"
+
+msgid "Right Stick"
+msgstr "右摇杆"
+
 msgid "SAVE MODE"
 msgstr "存档模式"
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr "cebolleto, bgK, Carl Kenner 等"
 
 msgid "Cheats"
 msgstr "金手指"
@@ -120,9 +144,6 @@ msgstr "空或不正确的 ZIP 文件！"
 
 msgid "Emulation"
 msgstr "模拟设置"
-
-msgid "Enable Turbo Mode"
-msgstr "Turbo 模式"
 
 msgid "Enabled"
 msgstr "启动"
@@ -234,6 +255,12 @@ msgstr "左"
 
 msgid "LEFT"
 msgstr "左"
+
+msgid "The server did not answer."
+msgstr "服务器没有响应。"
+
+msgid "Unable to connect to the share."
+msgstr "无法连接到共享。"
 
 msgid "libogc / devkitPPC"
 msgstr "libogc / devkitPPC"

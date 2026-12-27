@@ -10,6 +10,27 @@ msgstr "ボタン設定を初期化しますか?"
 msgid "Are you sure that you want to reset your settings?"
 msgstr "設定を初期化しますか?"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "初期値 (右スティック / Joy-Conスティック押し込み)"
+
+msgid "Drive not found!"
+msgstr "ドライブが見つかりません"
+
+msgid "Gamepad"
+msgstr "ゲームパッド"
+
+msgid "Home Folder"
+msgstr "ホームフォルダ"
+
+msgid "Host and share must be filled in."
+msgstr "ホスト名と共有名を入力してください"
+
+msgid "Keyboard + Mouse"
+msgstr "キーボード + マウス"
+
+msgid "Left Stick Pointer"
+msgstr "左スティックでポインター操作"
+
 msgid "Maintain Aspect Ratio"
 msgstr "アスペクト比を維持"
 
@@ -229,6 +250,9 @@ msgstr "ネットワーク"
 msgid "Network Share"
 msgstr "ネットワーク共有"
 
+msgid "Network shares are not available on Linux."
+msgstr "Linuxではネットワーク共有を利用できません"
+
 msgid "New"
 msgstr "新しい"
 
@@ -337,6 +361,9 @@ msgstr "右"
 msgid "RIGHT"
 msgstr "右"
 
+msgid "Right Stick"
+msgstr "右スティック"
+
 msgid "Rumble"
 msgstr "振動"
 
@@ -393,6 +420,12 @@ msgstr "スタート"
 
 msgid "Stretch to Fit"
 msgstr "適するよう伸縮"
+
+msgid "The server did not answer."
+msgstr "サーバーから応答がありません"
+
+msgid "Unable to connect to the share."
+msgstr "共有に接続できません"
 
 msgid "Unable to initialize network!"
 msgstr "接続できませんでした"
@@ -615,9 +648,6 @@ msgstr "プレイするまで空です"
 
 msgid "Emulation"
 msgstr "エミュレーション"
-
-msgid "Enable Turbo Mode"
-msgstr "ターボモードを有効にする"
 
 msgid "Error extracting ZIP file!"
 msgstr "ZIPファイルの解凍中にエラーが発生しました"
@@ -1152,9 +1182,6 @@ msgstr "セーブをファイルに書き込む"
 
 msgid "can jump back to it any time."
 msgstr "いつでも戻れます"
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr ""
 
 msgid "hq2x"
 msgstr ""

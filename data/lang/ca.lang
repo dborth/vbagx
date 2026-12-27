@@ -10,6 +10,27 @@ msgstr "Segur que voleu reiniciar els controls?"
 msgid "Are you sure that you want to reset your settings?"
 msgstr "Segur que voleu reiniciar la configuració?"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "Per defecte (palanca dreta / clic del Joy-Con)"
+
+msgid "Drive not found!"
+msgstr "No trobo la unitat!"
+
+msgid "Gamepad"
+msgstr "Comandament"
+
+msgid "Home Folder"
+msgstr "Carpeta personal"
+
+msgid "Host and share must be filled in."
+msgstr "Cal indicar el servidor i el recurs compartit."
+
+msgid "Keyboard + Mouse"
+msgstr "Teclat + ratolí"
+
+msgid "Left Stick Pointer"
+msgstr "Punter amb palanca esq."
+
 msgid "Maintain Aspect Ratio"
 msgstr "Conservar proporcions"
 
@@ -229,6 +250,9 @@ msgstr "Xarxa"
 msgid "Network Share"
 msgstr "Xarxa compartida"
 
+msgid "Network shares are not available on Linux."
+msgstr "La xarxa compartida no està disponible a Linux."
+
 msgid "New"
 msgstr "Nou"
 
@@ -334,6 +358,9 @@ msgstr "Dreta"
 msgid "RIGHT"
 msgstr "DRETA"
 
+msgid "Right Stick"
+msgstr "Palanca dreta"
+
 msgid "Rumble"
 msgstr "Vibració"
 
@@ -387,6 +414,12 @@ msgstr "Castellà"
 
 msgid "Stretch to Fit"
 msgstr "Estirar a mida"
+
+msgid "The server did not answer."
+msgstr "El servidor no ha respost."
+
+msgid "Unable to connect to the share."
+msgstr "No s'ha pogut connectar al recurs compartit."
 
 msgid "Unable to initialize network!"
 msgstr "Impossible iniciar la xarxa!"
@@ -600,9 +633,6 @@ msgstr "Buit fins que jugueu"
 
 msgid "Emulation"
 msgstr ""
-
-msgid "Enable Turbo Mode"
-msgstr "Activa el mode turbo"
 
 msgid "Error extracting ZIP file!"
 msgstr "Error en extreure el fitxer ZIP!"
@@ -1152,9 +1182,6 @@ msgstr "Escriviu el desat al seu fitxer"
 
 msgid "can jump back to it any time."
 msgstr "tornar-hi en qualsevol moment."
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr ""
 
 msgid "hq2x"
 msgstr ""

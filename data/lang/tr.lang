@@ -10,6 +10,27 @@ msgstr "Buton ayarlarını sıfırlamak istediğinizden emin misiniz?"
 msgid "Are you sure that you want to reset your settings?"
 msgstr "Ayarları sıfırlamak istediğinizden emin misiniz?"
 
+msgid "Default (Right Stick / Joy-Con Stick Click)"
+msgstr "Varsayılan (Sağ Çubuk / Joy-Con Çubuk Tıklaması)"
+
+msgid "Drive not found!"
+msgstr "Sürücü bulunamadı!"
+
+msgid "Gamepad"
+msgstr "Oyun Kumandası"
+
+msgid "Home Folder"
+msgstr "Ana Klasör"
+
+msgid "Host and share must be filled in."
+msgstr "Sunucu ve paylaşım adı doldurulmalıdır."
+
+msgid "Keyboard + Mouse"
+msgstr "Klavye + Fare"
+
+msgid "Left Stick Pointer"
+msgstr "Sol Çubukla İmleç"
+
 msgid "Maintain Aspect Ratio"
 msgstr "En-Boy Oranını Koru"
 
@@ -229,6 +250,9 @@ msgstr "Ağ"
 msgid "Network Share"
 msgstr "Ağ Paylaşımı"
 
+msgid "Network shares are not available on Linux."
+msgstr "Ağ paylaşımları Linux'ta kullanılamıyor."
+
 msgid "New"
 msgstr "Yeni"
 
@@ -337,6 +361,9 @@ msgstr "Sağ"
 msgid "RIGHT"
 msgstr "SAĞ"
 
+msgid "Right Stick"
+msgstr "Sağ Çubuk"
+
 msgid "Rumble"
 msgstr "Titreşim"
 
@@ -393,6 +420,12 @@ msgstr "Start"
 
 msgid "Stretch to Fit"
 msgstr "Uzat"
+
+msgid "The server did not answer."
+msgstr "Sunucu yanıt vermedi."
+
+msgid "Unable to connect to the share."
+msgstr "Paylaşıma bağlanılamadı."
 
 msgid "Unable to initialize network!"
 msgstr "Ağ başlatılamıyor!"
@@ -615,9 +648,6 @@ msgstr "Oynayana kadar boş"
 
 msgid "Emulation"
 msgstr "Emülasyon"
-
-msgid "Enable Turbo Mode"
-msgstr "Turbo Modunu Etkinleştir"
 
 msgid "Error extracting ZIP file!"
 msgstr "ZIP dosyası çıkarılamadı!"
@@ -1152,9 +1182,6 @@ msgstr "Kaydı dosyasına yaz"
 
 msgid "can jump back to it any time."
 msgstr "o ana geri dönebilirsiniz."
-
-msgid "cebolleto, bgK, Carl Kenner, dancinninjac"
-msgstr ""
 
 msgid "hq2x"
 msgstr ""
