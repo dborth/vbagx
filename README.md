@@ -282,7 +282,13 @@ Quitting Visual Boy Advance GX from its own **Exit** button returns you to the H
 
 #### Storage
 
-The SD card and up to three USB drives (FAT32 and exFAT) are listed alongside any [network share](#network-shares-smb). A USB drive can be plugged in or removed while the app is running.
+- **SD card** (FAT32 recommended). The `vbagx/` folder at its root is where everything lives.
+- **USB drives**, up to three at once (FAT32 and exFAT), connected to the dock or to the console's USB port. They can be plugged in and removed while the app is running, and each one appears in the device list as it is mounted. See [Storage](#storage).
+- **SMB network shares** over Wi-Fi or a wired adapter. The first connection brings the console's network up, which can take a few seconds. See [Network Shares (SMB)](#network-shares-smb).
+
+#### Video
+
+The picture is drawn at 1080p docked and 720p handheld. The **ScaleFX** and **Sharp Bilinear** upscalers and the **Scanline Overlay** are available (see [Video](#video)); the default is **Sharp Bilinear**, with **16:9** aspect ratio correction on.
 
 ---
 
