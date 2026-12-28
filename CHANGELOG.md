@@ -3,6 +3,9 @@
 All notable changes to Visual Boy Advance GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
 ## Unreleased
+* GameCube: the pointer the left stick moves in the menus is now drawn. It was there but invisible, so the selection seemed to disappear
+* Left and Right now step through everything on a screen such as the in-game menu, in reading order and wrapping round, instead of jumping between rows and stopping short
+* A D-pad press now puts the left stick's pointer away at once, instead of appearing to do nothing for a few seconds
 * **General Mappings.** A new screen, reached from Button Mappings, with the same settings as on Snes9x GX and FCE Ultra GX
 * **Turbo Mode Button.** Choose which button fast forwards. The **Turbo Mode** on/off switch has moved here from the Emulation settings
 * **Map ABXY to Right Stick.** The right stick can stand in for the face buttons
