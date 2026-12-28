@@ -1,0 +1,40 @@
+# Game Boy games that take more than one controller on a Super Game Boy:  title | players
+#
+# title   No-Intro name without the "(Region)" part; every region and revision of it matches
+# From the "Two Players" and "Multitap" columns of en.wikipedia.org/wiki/List_of_Super_Game_Boy_games
+Battle Arena Toshinden | 2
+Battle Crusher | 2
+Bomberman Collection | 4
+Bomberman GB | 4
+Bomberman GB 2 | 4
+Bomberman GB 3 | 2
+Dragon Ball Z - Gokuu Gekitouden | 2
+Dragon Ball Z - Gokuu Hishouden | 2
+Jinsei Game | 4
+Kettou Transformers Beast Wars - Beast Senshi Saikyou Ketteisen | 2
+Killer Instinct | 2
+King of Fighters '95, The | 2
+King of Fighters, The - Heat of Battle | 2
+Madden 96 | 2
+Nekketsu! Beach Volley Da yo Kunio-kun | 4
+Nettou Garou Densetsu 2 - Aratanaru Tatakai | 2
+Nettou Real Bout Garou Densetsu Special | 2
+Nettou Samurai Spirits - Zankurou Musouken | 2
+Nintama Rantarou GB | 2
+Nintama Rantarou GB - Eawase Challenge Puzzle | 2
+Pocket Puyo Puyo Tsuu | 2
+Power Quest | 2
+Puyo Puyo | 2
+Puzzle Nintama Rantarou GB | 2
+Samurai Shodown | 2
+SD Hiryuu no Ken Gaiden | 2
+SD Hiryuu no Ken Gaiden 2 | 2
+Shaq Fu | 2
+Street Fighter II | 2
+Super Chinese Fighter GB | 2
+Super Chinese Land 1-2-3' | 2
+Super Chinese Land 3 | 2
+Wario Blast Featuring Bomberman! | 4
+World Heroes 2 Jet | 2
+Yu Yu Hakusho Dai-4-dan - Makai Touitsu Hen | 2
+Zen-Nihon Pro Wrestling Jet | 2

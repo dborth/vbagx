@@ -112,6 +112,7 @@ static Ticks start;
 int cartridgeType = CARTRIDGE_NONE;
 int GBAROMSize = 0;
 uint32_t RomIdCode;
+uint8_t gbaHardware = 0; // HW_* on the loaded GBA cartridge
 char RomTitle[17];
 
 int SunBars = 3;
@@ -1345,6 +1346,7 @@ static void ApplyPerImagePreferences()
 	gameId[4] = '\0';
 
 	int profileIndex = -1;
+	gbaHardware = 0;
 
 	// 1. Lookup by CRC32
 	// the CRC and the search for the save library's marker in one pass over the ROM (a second pass would page the whole
@@ -1397,10 +1399,7 @@ static void ApplyPerImagePreferences()
 		if (profile.flashSize != -1)
 			flashSetSize(profile.flashSize);
 
-		// cartridge rumble isn't part of the profile: WarioWare Twisted and Drill Dozer
-		// match by code, not just first letter (eg. RARE, Diddy Kong Pilot, has no rumble)
-		if (!strncmp(gameId, "RZW", 3) || !strncmp(gameId, "V49", 3))
-			rtcEnableWarioRumble(true); // also enables the RTC, for the GPIO port
+		gbaHardware = profile.hardware;
 	}
 	else
 	{
@@ -1438,19 +1437,24 @@ static void ApplyPerImagePreferences()
 					break;
 				case 'K': // Accelerometers (Yoshi Topsy-Turvy, Koro Koro Puzzle)
 					cpuSaveType = 4; // EEPROM + sensor
+					gbaHardware = HW_TILT;
 					break;
 				case 'R': // WarioWare Twisted
 				case 'V': // Drill Dozer
 					cpuSaveType = 2; // SRAM
-					rtcEnableWarioRumble(true);
+					gbaHardware = gameId[0] == 'R' ? HW_RUMBLE | HW_GYRO : HW_RUMBLE;
 					break;
 				case 'U': // Boktai solar sensor and clock
 					cpuSaveType = 1; // EEPROM
 					rtcEnable(true);
+					gbaHardware = HW_SOLAR;
 					break;
 			}
 		}
 	}
+
+	if (gbaHardware & HW_RUMBLE)
+		rtcEnableWarioRumble(true); // also enables the RTC, for the GPIO port
 }
 
 void LoadPatch()

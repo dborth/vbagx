@@ -8,12 +8,14 @@
 
 #pragma once
 #include <stdint.h>
+#include "gameprofile.h" // HW_*
 
 struct OverrideProfile {
     int8_t saveType;
     int8_t rtcEnabled;
     int8_t mirroringEnabled;
     int32_t flashSize;
+    uint8_t hardware = 0; // HW_* on the cartridge
 };
 
 struct GameIdOverride {
@@ -26,7 +28,7 @@ struct CrcOverride {
     uint8_t profileIndex;
 };
 
-constexpr uint16_t PROFILE_COUNT = 16;
+constexpr uint16_t PROFILE_COUNT = 19;
 const OverrideProfile overrideProfiles[PROFILE_COUNT] = {
     { 1, -1, -1, -1 }, // Profile 0
     { 2, -1, -1, -1 }, // Profile 1
@@ -37,13 +39,16 @@ const OverrideProfile overrideProfiles[PROFILE_COUNT] = {
     { 3, -1, -1, 131072 }, // Profile 6
     { 0, 0, 0, 131072 }, // Profile 7
     { 1, 0, 1, 65536 }, // Profile 8
-    { 4, 0, 0, 65536 }, // Profile 9
+    { 4, 0, 0, 65536, HW_TILT }, // Profile 9
     { 3, 0, 0, 65536 }, // Profile 10
     { 0, 0, 0, 65536 }, // Profile 11
     { 0, 1, 0, 131072 }, // Profile 12
     { 3, 1, -1, 131072 }, // Profile 13
     { 5, 0, 0, 65536 }, // Profile 14
-    { 2, 0, 0, 65536 } // Profile 15
+    { 2, 0, 0, 65536 }, // Profile 15
+    { 0, 1, 0, 65536, HW_SOLAR }, // Profile 16: Boktai
+    { 0, 1, 0, 65536, HW_RUMBLE | HW_GYRO }, // Profile 17: WarioWare Twisted
+    { 2, -1, -1, -1, HW_RUMBLE } // Profile 18: Drill Dozer
 };
 
 constexpr uint16_t GAME_ID_COUNT = 2037;
@@ -2073,17 +2078,17 @@ const GameIdOverride gameIdTable[GAME_ID_COUNT] = {
     { "PSAE", 7 }, // e-Reader (USA)
     { "PSAJ", 7 }, // Card e-Reader+ (Japan)
     { "RARE", 3 }, // Diddy Kong PILOT
-    { "RZWE", 4 }, // WarioWare - Twisted! (USA)
-    { "RZWJ", 4 }, // Mawaru Made in Wario (Japan)
-    { "U32E", 4 }, // Boktai 2 - Solar Boy Django (USA)
-    { "U32J", 4 }, // Zoku Bokura no Taiyou - Taiyou Shounen Django (Japan)
-    { "U32P", 4 }, // Boktai 2 - Solar Boy Django (Europe)(En,Fr,De,Es,It)
-    { "U33J", 4 }, // Shin Bokura no Taiyou - Gyakushuu no Sabata (Japan)
-    { "U3IE", 4 }, // Boktai - The Sun Is in Your Hand (USA)
-    { "U3IJ", 4 }, // Bokura no Taiyou - Taiyou Action RPG (Japan)
-    { "U3IP", 4 }, // Boktai - The Sun Is in Your Hand (Europe)(En,Fr,De,Es,It)
-    { "V49E", 1 }, // Drill Dozer (USA)
-    { "V49J", 1 }, // Screw Breaker - Goushin DoriRureRo (Japan)
+    { "RZWE", 17 }, // WarioWare - Twisted! (USA)
+    { "RZWJ", 17 }, // Mawaru Made in Wario (Japan)
+    { "U32E", 16 }, // Boktai 2 - Solar Boy Django (USA)
+    { "U32J", 16 }, // Zoku Bokura no Taiyou - Taiyou Shounen Django (Japan)
+    { "U32P", 16 }, // Boktai 2 - Solar Boy Django (Europe)(En,Fr,De,Es,It)
+    { "U33J", 16 }, // Shin Bokura no Taiyou - Gyakushuu no Sabata (Japan)
+    { "U3IE", 16 }, // Boktai - The Sun Is in Your Hand (USA)
+    { "U3IJ", 16 }, // Bokura no Taiyou - Taiyou Action RPG (Japan)
+    { "U3IP", 16 }, // Boktai - The Sun Is in Your Hand (Europe)(En,Fr,De,Es,It)
+    { "V49E", 18 }, // Drill Dozer (USA)
+    { "V49J", 18 }, // Screw Breaker - Goushin DoriRureRo (Japan)
     { "XXXX", 0 } // Banjo-Pilot (Europe) (Beta 1)
 };
 

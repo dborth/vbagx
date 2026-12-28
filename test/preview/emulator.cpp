@@ -130,6 +130,8 @@ int gbHardware;
 u8 *gbRom;
 int gbRomSize;
 int gbSgbMode;
+int gbSgbMultiplayer;
+int gbSgbFourPlayers;
 GBAReadPageTable gbaReadTable;
 u8* gbaWritePagePtrs[256];
 bool holdState;
@@ -178,7 +180,7 @@ void gbGetHardwareType() {}
 void gbReset() {}
 void gbSoundReset() {}
 void gbSoundSetDeclicking( bool enable ) {}
-bool gbUpdateSizes() { return {}; }
+bool gbUpdateSizes() { return true; }
 void gbWriteMemory(u16, u8) {}
 int memfclose(MFILE * src) { return {}; }
 MFILE * memfopen(char * buffer, int size) { return nullptr; }

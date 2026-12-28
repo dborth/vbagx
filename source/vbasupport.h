@@ -23,6 +23,7 @@ extern struct EmulatedSystem emulator;
 extern int cartridgeType;
 extern int SunBars;
 extern uint32_t RomIdCode;
+extern uint8_t gbaHardware;
 extern bool TiltSideways;
 extern char RomTitle[];
 extern int GBAROMSize;
