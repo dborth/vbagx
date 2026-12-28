@@ -25,6 +25,7 @@
 #include "drivers/EmulatorAudioDriver.h"
 #include "drivers/EmulatorVideoDriver.h"
 #include "input.h"
+#include "playerseats.h"
 #include "cheatmgr.h"
 #include "gameinput.h"
 #include "video.h"
@@ -1020,10 +1021,11 @@ static ControllerMotion GetControllerMotion()
 {
 	ControllerMotion m = { 0.0f, 0.0f, 0.0f, 0.0f, false };
 
-	if (!controller[0])
+	const int first = PlayerSeats::ChannelFor(0); // the tilt sensor is Player 1's
+	if (first < 0 || !controller[first])
 		return m;
 
-	const InputPadData& data = controller[0]->getPadData();
+	const InputPadData& data = controller[first]->getPadData();
 
 	int hw = -1;
 	if (data.hw_connected[INPUT_HW_WIIMOTE])

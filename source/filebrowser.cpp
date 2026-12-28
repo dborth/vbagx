@@ -18,6 +18,7 @@
 #include "vbagx.h"
 #include "vbasupport.h"
 #include "cheatmgr.h"
+#include "gameprofile.h"
 #include "filebrowser.h"
 #include "favorites.h"
 #include "savemode.h"
@@ -765,6 +766,7 @@ int BrowserLoadFile()
 	else
 	{
 		platform->getAudio()->getEmulatorAudio()->resetAudio();
+		GameProfile_Load();
 		ClearPlayingFrom(); // a new game does not start from the last game's snapshot
 
 		AutoLoadOnGameOpen();

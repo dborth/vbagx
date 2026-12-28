@@ -267,6 +267,7 @@ Every controller works in the menus and in games, and each kind has its own [but
 | **A single Joy-Con** (held sideways) | Its four face buttons are named by where they are: **right is A, bottom is B, top is X, left is Y**. SL and SR are **L** and **R**, and the stick moves the pointer in the menus and acts as the D-pad in games. Start and Select are on the + (right Joy-Con) or − (left Joy-Con) button and on SR. |
 
 Up to four players can connect at once. The **controller status bar** in the menu footer shows what is connected to each player slot, with each controller's battery level beneath it.
+In a game's menu the strip is also the **Players** button: move each controller to a player, or set it to not play. The assignments last until another game is loaded.
 
 - **The touch screen** works in the menus: tap to click, and drag to scroll (see [Controls](#controls)). It is not used in games.
 - **Opening the in-game menu.** The Switch does not hand the HOME button to applications, so the in-game menu opens with **right stick left**, or **L + R + +** held together (**L + R + −** on a single left Joy-Con). You can change this under **Button Mappings → General Mappings → Menu Toggle** (see [Button Mappings](#button-mappings)).

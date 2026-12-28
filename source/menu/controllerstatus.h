@@ -11,10 +11,14 @@
  * GamePad is connected (the other columns close up when it isn't).
  *
  *   ControllerStatus status(trigA);
+ *   status.setPlaces(2);               // how many players the game takes
  *   status.appendTo(window);
  *   ...
  *   status.update();                   // every frame
- *   int ch = status.clicked();         // channel whose mapping to open, or -1
+ *   if(status.clicked())               // was the Players button chosen?
+ *
+ * The whole strip is the "Players" button. P1 to P4 show the controller playing
+ * as each (see playerseats.h); only as many places as the game takes are shown.
  *
  * A Classic Controller, Pro Controller or Nunchuk is shown instead of the
  * Wiimote it rides on, with that Wiimote's battery below it. Controllers that
@@ -24,6 +28,10 @@
 #ifndef HW_DOL
 
 #include <stdio.h>
+#include <string>
+#include <vector>
+#include "../playerseats.h"
+#include "menu.h"
 
 //!A battery: a 1px casing and nub with up to four bars, drawn as one element so every edge can be put on a
 //!whole framebuffer pixel. On a 16:9 Wii a design unit is 0.75 pixels wide, so parts laid out in units
@@ -108,6 +116,15 @@ class BatteryGlyph : public GuiElement
 		PixelColor tint;
 };
 
+//!A connected controller, as the Players panel lists it
+struct PlayerController
+{
+	int channel;
+	GuiImageData * icon;
+	std::string name;
+	std::string detail;		//!< its battery, or empty
+};
+
 class ControllerStatus
 {
 	public:
@@ -133,16 +150,25 @@ class ControllerStatus
 			screenW(platform->getVideo()->getScreenWidth()),
 			numBadges(0),
 			drcColumn(DRC_ALWAYS),
-			divider(nullptr)
+			divider(nullptr),
+			places(SLOTS),
+			frame(100, FRAME_H),
+			chip(100, FRAME_H),
+			caption("Players", 13, (PixelColor){255, 255, 255, 255})
 		{
 			// badge[0] is the GamePad, badge[1..4] are P1-P4
-			badge[numBadges++] = new Badge(0, nullptr, screenW, trig);
+			badge[numBadges++] = new Badge(nullptr, screenW);
 			for(int i = 0; i < SLOTS; i++)
 			{
 				char txt[3];
 				sprintf(txt, "P%d", i + 1);
-				badge[numBadges++] = new Badge(i, txt, screenW, trig);
+				badge[numBadges++] = new Badge(txt, screenW);
 			}
+			chip.setImage(&frame);
+			chip.setTrigger(trig);
+			chip.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+			caption.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+
 			divider = new GuiShape(1, DIVIDER_H);
 			divider->setPaint(GuiPaint().color(MenuRGBA(255, 255, 255, 80)));
 			divider->setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
@@ -163,8 +189,22 @@ class ControllerStatus
 		ControllerStatus(const ControllerStatus&) = delete;
 		ControllerStatus& operator=(const ControllerStatus&) = delete;
 
+		//!How many players the game takes (1 to 4): the places beyond are not shown
+		void setPlaces(int n)
+		{
+			if(n == places)
+				return;
+			places = n;
+			layout(drcColumn);
+		}
+
+		//!The button itself, to put the selection back on it
+		GuiButton& button() { return chip; }
+
 		void appendTo(GuiWindow& w)
 		{
+			w.append(&chip);
+			w.append(&caption);
 			w.append(divider);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->appendTo(w);
@@ -173,6 +213,8 @@ class ControllerStatus
 		//!Applies an effect (slide in/out) to every part
 		void setEffect(int effect, int amount)
 		{
+			chip.setEffect(effect, amount);
+			caption.setEffect(effect, amount);
 			divider->setEffect(effect, amount);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->setEffect(effect, amount);
@@ -197,12 +239,12 @@ class ControllerStatus
 			const bool column = DRC_ALWAYS || here;
 			if(column != drcColumn)
 				layout(column);
+			leftSlot = Slot(here ? GAMEPAD : NONE, here ? Segments(gamepadLevel) : -1, here && gamepadCharging);
 			if(column)
 				apply(*badge[0], here ? GAMEPAD : NONE, here ? Segments(gamepadLevel) : -1, here && gamepadCharging);
 			else
 				hide(*badge[0]);
 
-			int b = 1;
 			for(int i = 0; i < SLOTS; i++)
 			{
 				const InputPadData& pad = controller[i]->getPadData();
@@ -245,21 +287,55 @@ class ControllerStatus
 					hasBattery = pad.hw_battery_level[batteryHw] > 0 || charging;
 				}
 #endif
-				apply(*badge[b++], kind, hasBattery ? Segments(pad.hw_battery_level[batteryHw]) : -1, charging);
+				slots[i] = Slot(kind, hasBattery ? Segments(pad.hw_battery_level[batteryHw]) : -1, charging);
 			}
+		
+			showPlaces();
+			paintFrame();
 		}
 
-		//!The channel whose player mapping was clicked, or -1. The GamePad belongs to channel 0.
-		int clicked()
+//!Whether the Players button was chosen
+		bool clicked()
 		{
-			for(int i = 0; i < numBadges; i++)
-				if(badge[i]->hit.getState() == STATE::CLICKED)
-					return badge[i]->channel;
-			return -1;
+			return chip.getState() == STATE::CLICKED;
+		}
+
+		//!The connected controllers, in channel order. Valid after update()
+		std::vector<PlayerController> roster()
+		{
+			std::vector<PlayerController> list;
+			for(int i = 0; i < SLOTS; i++)
+			{
+				Slot slot = slots[i];
+				// channel 0 always exists for the application: the left slot's controller, or the keyboard
+				if(slot.kind == NONE && i == 0)
+					slot = leftSlot;
+				if(slot.kind == NONE && i != 0)
+					continue;
+				PlayerController c;
+				c.channel = i;
+				c.icon = slot.kind == NONE ? nullptr : IconFor(slot.kind);
+				c.name = std::string(Tr(NameFor(slot.kind))) + " " + std::to_string(i + 1);
+				if(slot.charging)
+					c.detail = Tr("Charging");
+				else if(slot.segs >= 0)
+					c.detail = std::string(Tr("Battery")) + " " + std::to_string(slot.segs * 25) + "%";
+				list.push_back(c);
+			}
+			return list;
 		}
 
 	private:
-		enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO, JOYCONS, JOYCON_L, JOYCON_R, SDL_PAD };
+enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO, JOYCONS, JOYCON_L, JOYCON_R, SDL_PAD };
+		//!What one badge shows
+		struct Slot
+		{
+			Kind kind;
+			int segs;			// battery segments, -1 = no battery
+			bool charging;
+			Slot(Kind k = NONE, int s = -1, bool c = false) : kind(k), segs(s), charging(c) {}
+		};
+
 		static const int HIDDEN = -2;			// Badge::key of a badge that is off screen
 
 		// Layout, in design-canvas pixels. Distances are from the bottom of the screen.
@@ -272,6 +348,8 @@ class ControllerStatus
 		static const int LABEL_BOTTOM = 20;
 		static const int DIVIDER_H = 64;
 		static const int DIVIDER_BOTTOM = 22;
+		static const int FRAME_H = 96, FRAME_BOTTOM = 10, FRAME_PAD = 8, FRAME_MIN_W = 84;
+		static const int CAPTION_BOTTOM = 87;
 
 		// Battery (see BatteryGlyph)
 		static const int BODY_W = BatteryGlyph::BODY_W, BODY_H = BatteryGlyph::BODY_H;
@@ -296,24 +374,20 @@ class ControllerStatus
 		struct Badge
 		{
 			int cx;
-			int channel;			// the controller channel clicking it opens the mapping for
 			int key;				// what is shown now, so unchanged frames cost nothing
 			bool hasLabel;
 			int screenW;
-			GuiButton hit;
 			GuiImage icon;
 			GuiImage bolt;
 			GuiShape ring;			// placeholder for an empty slot
 			BatteryGlyph battery;
 			GuiText * label;
 
-			Badge(int ch, const char * text, int sw, GuiTrigger * trig) :
-				cx(0), channel(ch), key(-1), hasLabel(text != nullptr), screenW(sw),
-				hit(PITCH, 58), ring(12, 12),
+			Badge(const char * text, int sw) :
+				cx(0), key(-1), hasLabel(text != nullptr), screenW(sw),
+				ring(12, 12),
 				label(nullptr)
 			{
-				hit.setSelectable(false);
-				hit.setTrigger(trig);
 				ring.setShape(SHAPE::ELLIPSE);
 				ring.setPaint(GuiPaint().stroke(1.0f, White(90)));
 
@@ -343,7 +417,6 @@ class ControllerStatus
 			void setCenter(int centerX)
 			{
 				cx = centerX;
-				place(&hit, cx, 18);
 				place(&ring, cx, ICON_BOX_BOTTOM + ICON_BOX_H / 2 - 6);
 
 				placeAt(&battery, cx + BATT_LEFT, BATT_BOTTOM);
@@ -353,7 +426,6 @@ class ControllerStatus
 
 			void appendTo(GuiWindow& w)
 			{
-				w.append(&hit);
 				w.append(&ring);
 				w.append(&icon);
 				w.append(&battery);
@@ -363,7 +435,6 @@ class ControllerStatus
 
 			void setEffect(int effect, int amount)
 			{
-				hit.setEffect(effect, amount);
 				ring.setEffect(effect, amount);
 				icon.setEffect(effect, amount);
 				battery.setEffect(effect, amount);
@@ -372,61 +443,9 @@ class ControllerStatus
 			}
 		};
 
-		//!Lays the columns out, with or without the GamePad column at the left
-		void layout(bool drc)
+		GuiImageData * IconFor(Kind kind)
 		{
-			drcColumn = drc;
-			// On a 640 wide canvas the extra column would push P4 into the Main Menu button, so tighten up
-			const int pitch = (drc && screenW < 700) ? 38 : PITCH;
-			int x = LEFT_MARGIN;
-			badge[0]->setCenter(x + pitch / 2);
-			if(drc)
-				x += pitch + GAP;
-			for(int i = 0; i < SLOTS; i++)
-				badge[1 + i]->setCenter(x + pitch / 2 + i * pitch);
-			divider->setVisible(drc);
-			divider->setPosition(x - GAP / 2 - screenW / 2, -DIVIDER_BOTTOM);
-			for(int i = 0; i < numBadges; i++)	// everything moved: have apply() redo it all
-				badge[i]->key = -1;
-		}
-
-		//!Takes a badge off screen entirely (the GamePad column on a Wii with no GamePad)
-		void hide(Badge& b)
-		{
-			if(b.key == HIDDEN)
-				return;
-			b.key = HIDDEN;
-			b.hit.setState(STATE::DISABLED);
-			b.hit.setVisible(false);
-			b.ring.setVisible(false);
-			b.icon.setVisible(false);
-			b.battery.setVisible(false);
-			b.bolt.setVisible(false);
-			if(b.label) b.label->setVisible(false);
-		}
-
-		//!Shows `kind` with `segs` battery segments (-1 = no battery shown), or the charging look
-		void apply(Badge& b, Kind kind, int segs, bool charging)
-		{
-			const int key = kind | ((segs + 1) << 4) | (charging << 8);
-			if(key == b.key)
-				return;
-			b.key = key;
-
-			const bool present = (kind != NONE);
-			b.hit.setVisible(true);
-			b.hit.setState(present ? STATE::DEFAULT : STATE::DISABLED);
-			b.ring.setVisible(!present);
-			b.icon.setVisible(present);
-			if(b.label)
-			{
-				b.label->setVisible(true);
-				b.label->setAlpha(present ? 255 : 90);
-			}
-
-			if(present)
-			{
-				GuiImageData * data = &iconWiimote;
+			GuiImageData * data = &iconWiimote;
 				switch(kind)
 				{
 					case GAMEPAD: data = &iconGamepad; break;
@@ -445,7 +464,111 @@ class ControllerStatus
 #endif
 					default: break;
 				}
-				b.icon.setImage(data);
+			return data;
+		}
+
+		static const char * NameFor(Kind kind)
+		{
+			switch(kind)
+			{
+				case GAMEPAD: return "GamePad";
+				case WIIMOTE: return "Wii Remote";
+				case NUNCHUK: return "Nunchuk";
+				case CLASSIC: return "Classic Controller";
+				case PRO: return "Pro Controller";
+				case GAMECUBE: return "GameCube Controller";
+				case SWITCH_PRO: return "Pro Controller";
+				case JOYCONS: case JOYCON_L: case JOYCON_R: return "Joy-Con";
+				default: return "Controller";
+			}
+		}
+
+		void apply(Badge& b, const Slot& slot) { apply(b, slot.kind, slot.segs, slot.charging); }
+
+		//!Lays the columns out, with or without the GamePad column at the left
+		void layout(bool drc)
+		{
+			drcColumn = drc;
+			// On a 640 wide canvas the extra column would push P4 into the Main Menu button, so tighten up
+			const int pitch = (drc && screenW < 700) ? 38 : PITCH;
+			int x = LEFT_MARGIN;
+			badge[0]->setCenter(x + pitch / 2);
+			if(drc)
+				x += pitch + GAP;
+			for(int i = 0; i < SLOTS; i++)
+				badge[1 + i]->setCenter(x + pitch / 2 + i * pitch);
+			const int width = std::max((int)FRAME_MIN_W, x + places * pitch - LEFT_MARGIN + 2 * FRAME_PAD);
+			frame.setSize(width, FRAME_H);
+			chip.setSize(width, FRAME_H);
+			chip.setPosition(LEFT_MARGIN - FRAME_PAD, -FRAME_BOTTOM);
+			caption.setPosition(LEFT_MARGIN, -CAPTION_BOTTOM);
+			paintFrame();
+			divider->setVisible(drc);
+			divider->setPosition(x - GAP / 2 - screenW / 2, -DIVIDER_BOTTOM);
+			for(int i = 0; i < numBadges; i++)	// everything moved: have apply() redo it all
+				badge[i]->key = -1;
+		}
+
+		//!The frame brightens while the button is selected
+		void paintFrame()
+		{
+			const STATE state = chip.getState();
+			const bool lit = state == STATE::SELECTED || state == STATE::HELD;
+			frame.setPaint(GuiPaint().color(White(lit ? 55 : 16)).stroke(lit ? 2.0f : 1.0f, White(lit ? 255 : 100)));
+		}
+
+		//!Puts each channel's controller under the player it is
+		void showPlaces()
+		{
+			for(int p = 0; p < SLOTS; p++)
+			{
+				Badge & b = *badge[1 + p];
+				if(p >= places)
+				{
+					hide(b);
+					continue;
+				}
+				const int ch = PlayerSeats::ChannelFor(p);
+				Slot slot = ch >= 0 ? slots[ch] : Slot();
+				if(ch == 0 && slot.kind == NONE)
+					slot = leftSlot;
+				apply(b, slot);
+			}
+		}
+
+		//!Takes a badge off screen entirely (the GamePad column on a Wii with no GamePad)
+		void hide(Badge& b)
+		{
+			if(b.key == HIDDEN)
+				return;
+			b.key = HIDDEN;
+			b.ring.setVisible(false);
+			b.icon.setVisible(false);
+			b.battery.setVisible(false);
+			b.bolt.setVisible(false);
+			if(b.label) b.label->setVisible(false);
+		}
+
+		//!Shows `kind` with `segs` battery segments (-1 = no battery shown), or the charging look
+		void apply(Badge& b, Kind kind, int segs, bool charging)
+		{
+			const int key = kind | ((segs + 1) << 4) | (charging << 8);
+			if(key == b.key)
+				return;
+			b.key = key;
+
+			const bool present = (kind != NONE);
+			b.ring.setVisible(!present);
+			b.icon.setVisible(present);
+			if(b.label)
+			{
+				b.label->setVisible(true);
+				b.label->setAlpha(present ? 255 : 90);
+			}
+
+			if(present)
+			{
+				b.icon.setImage(IconFor(kind));
 				b.place(&b.icon, b.cx, ICON_BOX_BOTTOM + (ICON_BOX_H - b.icon.getHeight()) / 2);
 			}
 
@@ -476,6 +599,12 @@ class ControllerStatus
 		bool drcColumn;				// whether the GamePad column is laid out
 		Badge * badge[SLOTS + 1];	// the GamePad first, then P1-P4
 		GuiShape * divider;
+		int places;
+		GuiShape frame;
+		GuiButton chip;			// the whole strip
+		GuiText caption;
+		Slot slots[SLOTS];		// by channel
+		Slot leftSlot;
 };
 
 #endif

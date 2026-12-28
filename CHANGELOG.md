@@ -3,6 +3,10 @@
 All notable changes to Visual Boy Advance GX are recorded here, newest first. For the current features and setup instructions, see [README.md](README.md).
 
 ## Unreleased
+* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. The controller strip in the footer is now a button: it opens one screen where every connected controller can be moved between players or set to not play, and two controllers swap rather than doubling up. Only as many places as the current setup takes are shown
+* Player assignments now start over each time a game is loaded, and fast forward follows Player 1
+* GBA and Game Boy Color games take one player; Super Game Boy games take up to four
+* Rumble, tilt and the pointer now follow Player 1
 * GameCube: the pointer the left stick moves in the menus is now drawn. It was there but invisible, so the selection seemed to disappear
 * Left and Right now step through everything on a screen such as the in-game menu, in reading order and wrapping round, instead of jumping between rows and stopping short
 * A D-pad press now puts the left stick's pointer away at once, instead of appearing to do nothing for a few seconds

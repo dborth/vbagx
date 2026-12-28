@@ -17,6 +17,7 @@
 #include "button_mapping.h"
 #include "video.h"
 #include "input.h"
+#include "playerseats.h"
 #include "gameinput.h"
 #include "libgui/Gui.h"
 #include "vbasupport.h"
@@ -245,20 +246,27 @@ void ResetControls(int wiiCtrl)
 	}
 }
 
+//!Rumble goes to whoever is Player 1
+static InputController * FirstPlayer()
+{
+	const int chan = PlayerSeats::ChannelFor(0);
+	return chan >= 0 ? controller[chan] : nullptr;
+}
+
 void systemPossibleCartridgeRumble(bool rumbleOn) {
-	if (controller[0]) controller[0]->setContinuousRumble(rumbleOn);
+	if (FirstPlayer()) FirstPlayer()->setContinuousRumble(rumbleOn);
 }
 
 void systemCartridgeRumble(bool rumbleOn) {
-	if (controller[0]) controller[0]->setContinuousRumble(rumbleOn);
+	if (FirstPlayer()) FirstPlayer()->setContinuousRumble(rumbleOn);
 }
 
 void systemGameRumble(int rumbleForFrames) {
-	if (controller[0]) controller[0]->ensureGameRumble(rumbleForFrames);
+	if (FirstPlayer()) FirstPlayer()->ensureGameRumble(rumbleForFrames);
 }
 
 void systemGameRumbleOnlyFor(int onlyRumbleForFrames) {
-	if (controller[0]) controller[0]->setGameRumble(onlyRumbleForFrames);
+	if (FirstPlayer()) FirstPlayer()->setGameRumble(onlyRumbleForFrames);
 }
 
 uint32_t MappedButtons(int hw, uint32_t held)
@@ -718,7 +726,9 @@ static uint32_t DecodeJoy(unsigned short pad)
 
 	// A finger on the touch screen points where it is, whether it taps or drags (the menu's pointer is hidden by a drag)
 	const TouchGesture& touch = controller[pad]->touch();
-	if (touch.active || touch.ended) {
+	if (playerMapping[pad] != 0) {
+		// the pointer is Player 1's
+	} else if (touch.active || touch.ended) {
 		CursorX = touch.x;
 		CursorY = touch.y;
 		CursorValid = true;
@@ -874,16 +884,6 @@ bool isMenuRequested()
 	return false;
 }
 
-static int GetPlayerChan(int pad)
-{
-	for(int i=3; i >= 0; i--) {
-		if(playerMapping[i] == pad) {
-			return i;
-		}
-	}
-	return pad;
-}
-
 uint32_t GetJoy(int pad)
 {
 	// request to go back to menu
@@ -893,7 +893,9 @@ uint32_t GetJoy(int pad)
 		return 0;
 	}
 
-	int chan = GetPlayerChan(pad);
+	const int chan = PlayerSeats::ChannelFor(pad);
+	if (chan < 0)
+		return 0;
 
 	uint32_t J = DecodeJoy(chan);
 	// don't allow up+down or left+right
