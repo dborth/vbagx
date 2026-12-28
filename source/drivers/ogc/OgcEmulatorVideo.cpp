@@ -68,12 +68,13 @@ static s16 square[] ATTRIBUTE_ALIGN(32) = {
     };
 
 #ifdef HW_RVL
-// 96x96 static quad for the cursor (Centered at 0,0)
+// 40x56 static quad for the cursor, placed around the point (0,0), which is not its centre: the art is cropped
+// to the hand
 static s16 cursor_square[] ATTRIBUTE_ALIGN(32) = {
-	-48,  48, 0,	// 0: Top Left
-	 48,  48, 0,	// 1: Top Right
-	 48, -48, 0,	// 2: Bottom Right
-	-48, -48, 0 	// 3: Bottom Left
+	-12,   8, 0,	// 0: Top Left
+	 28,   8, 0,	// 1: Top Right
+	 28, -48, 0,	// 2: Bottom Right
+	-12, -48, 0	// 3: Bottom Left
 };
 #endif
 
@@ -1101,7 +1102,7 @@ void OgcEmulatorVideo::presentFrame(int consoleWidth, int consoleHeight)
 			initFPSFontTexture();
 
 		#ifdef HW_RVL
-		GX_InitTexObj(&cursorObj, pointer[0]->getTexture(), 96, 96, GX_TF_RGBA8,GX_CLAMP, GX_CLAMP,GX_FALSE);
+		GX_InitTexObj(&cursorObj, pointer[0]->getTexture(), pointer[0]->getWidth(), pointer[0]->getHeight(), GX_TF_RGBA8,GX_CLAMP, GX_CLAMP,GX_FALSE);
 		#endif
 	}
 

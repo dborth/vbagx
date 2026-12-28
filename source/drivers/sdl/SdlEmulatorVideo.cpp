@@ -427,8 +427,9 @@ void SdlEmulatorVideo::drawCursorOverlay()
 	const float halfW = (float)cursorTex->width * s * 0.5f / view.scaleX;
 	const float halfH = (float)cursorTex->height * s * 0.5f / view.scaleY;
 
-	const float cx = (float)CursorX;
-	const float cy = (float)CursorY;
+	// The art is cropped to the hand: its centre is right of and below the point
+	const float cx = (float)CursorX + halfW * 0.4f;
+	const float cy = (float)CursorY + halfH * (5.0f / 7.0f);
 	const float corners[8] = { cx - halfW, cy - halfH, cx + halfW, cy - halfH, cx + halfW, cy + halfH, cx - halfW, cy + halfH };
 	videoDriver->drawQuad(SdlVideoDriver::Pipeline::Texture, cursorTex, corners, PixelColor{ 255, 255, 255, 255 });
 }

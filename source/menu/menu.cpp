@@ -9,6 +9,7 @@
  ***************************************************************************/
 
 #include <stdint.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <malloc.h>
@@ -102,8 +103,8 @@ static_assert((int)GameBrowserView::List == BROWSERVIEW_LIST && (int)GameBrowser
 GuiImageData * pointer[4];
 GuiImage cursorImg[4];
 #ifdef HW_RVL
-// cursor textures (4 x 96x96 RGBA): allocated in MEM2 by InitGUI
-static uint8_t (*pointerTexture)[96 * 96 * 4];
+// cursor textures (4 x 40x56 RGBA): allocated in MEM2 by InitGUI
+static uint8_t (*pointerTexture)[40 * 56 * 4];
 #endif
 #endif
 
@@ -405,7 +406,14 @@ static void DrawGui() {
 		const InputPadData & pad = controller[i]->getPadData();
 
 		if(pad.validPointer && !pad.isTouch) {
-			cursorImg[i].setPosition(pad.cursor_x - cursorImg[i].getWidth()/2, pad.cursor_y - cursorImg[i].getHeight()/2);
+			// The art is cropped to the hand: the point, which it also turns about, is a fifth of its width left of
+			// its centre and 5/14 of its height above
+			const float angle = pad.cursor_angle * 0.0174532925f;
+			const float offsetX = cursorImg[i].getWidth() * 0.2f;
+			const float offsetY = cursorImg[i].getHeight() * (5.0f / 14.0f);
+			const float centreX = pad.cursor_x + offsetX * cosf(angle) - offsetY * sinf(angle);
+			const float centreY = pad.cursor_y + offsetX * sinf(angle) + offsetY * cosf(angle);
+			cursorImg[i].setPosition(lroundf(centreX) - cursorImg[i].getWidth() / 2, lroundf(centreY) - cursorImg[i].getHeight() / 2);
 			cursorImg[i].setAngle(pad.cursor_angle);
 			cursorImg[i].draw();
 		}
@@ -760,7 +768,7 @@ void InitGUI()
 {
 	#ifdef CURSOR_SUPPORT
 	#ifdef HW_RVL
-	pointerTexture = (uint8_t (*)[96 * 96 * 4]) mem2_memalign(32, 4 * 96 * 96 * 4);
+	pointerTexture = (uint8_t (*)[40 * 56 * 4]) mem2_memalign(32, 4 * 40 * 56 * 4);
 	pointer[0] = new GuiImageData(player1_point_png, pointerTexture[0]);
 	pointer[1] = new GuiImageData(player2_point_png, pointerTexture[1]);
 	pointer[2] = new GuiImageData(player3_point_png, pointerTexture[2]);

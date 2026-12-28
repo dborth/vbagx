@@ -665,7 +665,8 @@ void WutEmulatorVideo::drawCursorOverlay()
 		const float py = view.y + CursorY * view.scaleY;
 
 		float offset[3], scale[3];
-		PixelRectToNdc(px - w * 0.5f, py - h * 0.5f, w, h, (int)targetW, (int)targetH, offset, scale);
+		// The art is cropped to the hand: its centre is right of and below the point
+		PixelRectToNdc(px - w * 0.3f, py - h * (1.0f / 7.0f), w, h, (int)targetW, (int)targetH, offset, scale);
 
 		shader->setShaders();
 		shader->setAttributeBuffer();
