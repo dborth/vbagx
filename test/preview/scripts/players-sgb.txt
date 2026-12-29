@@ -1,0 +1,28 @@
+# A two player Super Game Boy game that starts as a Game Boy Color game (the last one in the list). The Players
+# button offers to switch; after it, the game has two places
+pads 2
+wait 90
+press down 7
+wait 30
+snap list
+press a
+wait 90
+press home
+wait 60
+snap strip
+click 207 407
+wait 40
+nopoint
+wait 10
+snap notice
+# Switch and reset
+click c+125 180
+wait 40
+nopoint
+wait 10
+snap switched
+click 207 407
+wait 40
+nopoint
+wait 10
+snap two-players

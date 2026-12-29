@@ -1329,3 +1329,30 @@ msgstr "터보 모드 버튼"
 
 msgid "Turbo mode, the menu toggle and ABXY on the right stick"
 msgstr "터보 모드, 메뉴 전환, 오른쪽 스틱의 ABXY"
+
+msgid "Players"
+msgstr "플레이어"
+
+msgid "Done"
+msgstr "완료"
+
+msgid "Player 1"
+msgstr "플레이어 1"
+
+msgid "Player 2"
+msgstr "플레이어 2"
+
+msgid "Player 3"
+msgstr "플레이어 3"
+
+msgid "Player 4"
+msgstr "플레이어 4"
+
+msgid "Not playing"
+msgstr "참여 안 함"
+
+msgid "More players need Super Game Boy mode. Unsaved progress is lost."
+msgstr "더 많은 플레이어는 슈퍼 게임보이 모드가 필요합니다. 저장하지 않은 진행 상황은 사라집니다."
+
+msgid "Switch and reset"
+msgstr "전환 후 재시작"

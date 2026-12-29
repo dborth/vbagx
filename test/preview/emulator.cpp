@@ -92,7 +92,15 @@ const char * GetUpscaleFilterName(int filter)
 
 // ---- the GBA / GB core
 struct EmulatedSystem GBASystem = HostSystem();
-struct EmulatedSystem GBSystem = HostSystem();
+// resetting a Game Boy game picks its hardware again, which is how "Switch and reset" takes effect
+void gbReset();
+static EmulatedSystem HostGbSystem()
+{
+	EmulatedSystem s = HostSystem();
+	s.emuReset = gbReset;
+	return s;
+}
+struct EmulatedSystem GBSystem = HostGbSystem();
 bool utilIsGBAImage(const char * name) { return HasExtension(name, "gba") || HasExtension(name, "agb"); }
 bool utilIsGBImage(const char * name) { return HasExtension(name, "gb") || HasExtension(name, "gbc"); }
 int gbaSaveType = 0;
@@ -177,8 +185,14 @@ void gbCheatsAllocate() {}
 void gbCleanUp() {}
 void gbColorFilterAllocate() {}
 void gbGetHardwareType() {}
-// a Super Game Boy cartridge starts in that mode, so its Players screen can be rendered
-void gbReset() { gbSgbMode = gbRom && gbRomSize > 0x146 && gbRom[0x146] == 0x03; }
+// picks the hardware from the cartridge header and the setting, as the core's gbGetHardwareType() does
+void gbReset()
+{
+	const bool header = gbRom && gbRomSize > 0x146;
+	gbCgbMode = header && (gbRom[0x143] & 0x80) && (gbEmulatorType == 0 || gbEmulatorType == 1 || gbEmulatorType == 4);
+	gbSgbMode = header && !gbCgbMode && gbRom[0x146] == 0x03 &&
+		(gbEmulatorType == 0 || gbEmulatorType == 2 || gbEmulatorType == 5);
+}
 void gbSoundReset() {}
 void gbSoundSetDeclicking( bool enable ) {}
 bool gbUpdateSizes() { return true; }

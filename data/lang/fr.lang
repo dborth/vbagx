@@ -1329,3 +1329,30 @@ msgstr "Bouton du mode turbo"
 
 msgid "Turbo mode, the menu toggle and ABXY on the right stick"
 msgstr "Mode turbo, ouverture du menu et ABXY sur le stick droit"
+
+msgid "Players"
+msgstr "Joueurs"
+
+msgid "Done"
+msgstr "Terminé"
+
+msgid "Player 1"
+msgstr "Joueur 1"
+
+msgid "Player 2"
+msgstr "Joueur 2"
+
+msgid "Player 3"
+msgstr "Joueur 3"
+
+msgid "Player 4"
+msgstr "Joueur 4"
+
+msgid "Not playing"
+msgstr "Ne jouent pas"
+
+msgid "More players need Super Game Boy mode. Unsaved progress is lost."
+msgstr "Plus de joueurs nécessite le mode Super Game Boy. La progression non sauvegardée sera perdue."
+
+msgid "Switch and reset"
+msgstr "Changer et redémarrer"

@@ -559,6 +559,10 @@ MappingView::MappingView(int hw, bool selectWii) :
 
 	// ---- header: the page name with the hint under it, and the chip that chooses the hardware
 	GuiLabel& title = ui.label(Tr("Button Mappings")).fontSize(UI_FONT_TITLE - 2).textColor(MenuChromeText());
+	// a long translation is set smaller rather than run under the chips
+	const int titleW = 260;
+	for(int px = UI_FONT_TITLE - 3; px >= 18 && title.getTextWidth() > titleW; px--)
+		title.fontSize(px);
 	GuiLabel& hint = ui.label().fontSize(UI_FONT_SMALL + 2).textColor(MenuChromeTextMuted()).bind([this](UiText& t){ t.set(status.c_str()); });
 	hint.setMaxWidth(260);
 	hint.setScroll(SCROLL::HORIZONTAL);

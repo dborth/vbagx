@@ -2096,7 +2096,11 @@ static int MenuGame()
 		else if(controllerStatus.clicked())
 		{
 			if(RunPlayersPanel(GameProfile_PlayersSetup(), controllerStatus))
-				GameProfile_ApplyAction();
+			{
+				GameProfile_ApplyAction();	// resets the game
+				MarkLiveStateChanged();
+				FlushEmulatorAudio();
+			}
 			controllerStatus.setSetup(GameProfile_PlayersSetup());
 			SelectButton(w, controllerStatus.button());
 		}

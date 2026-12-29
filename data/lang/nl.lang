@@ -1329,3 +1329,30 @@ msgstr "Turbomodus-knop"
 
 msgid "Turbo mode, the menu toggle and ABXY on the right stick"
 msgstr "Turbomodus, menu openen en ABXY op de rechter stick"
+
+msgid "Players"
+msgstr "Spelers"
+
+msgid "Done"
+msgstr "Gereed"
+
+msgid "Player 1"
+msgstr "Speler 1"
+
+msgid "Player 2"
+msgstr "Speler 2"
+
+msgid "Player 3"
+msgstr "Speler 3"
+
+msgid "Player 4"
+msgstr "Speler 4"
+
+msgid "Not playing"
+msgstr "Speelt niet mee"
+
+msgid "More players need Super Game Boy mode. Unsaved progress is lost."
+msgstr "Meer spelers vereist de Super Game Boy-modus. Niet-opgeslagen voortgang gaat verloren."
+
+msgid "Switch and reset"
+msgstr "Wisselen en resetten"

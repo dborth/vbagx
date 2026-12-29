@@ -1329,3 +1329,30 @@ msgstr "Turbo 模式按键"
 
 msgid "Turbo mode, the menu toggle and ABXY on the right stick"
 msgstr "Turbo 模式、菜单开关和右摇杆上的 ABXY"
+
+msgid "Players"
+msgstr "玩家"
+
+msgid "Done"
+msgstr "完成"
+
+msgid "Player 1"
+msgstr "玩家 1"
+
+msgid "Player 2"
+msgstr "玩家 2"
+
+msgid "Player 3"
+msgstr "玩家 3"
+
+msgid "Player 4"
+msgstr "玩家 4"
+
+msgid "Not playing"
+msgstr "未参与"
+
+msgid "More players need Super Game Boy mode. Unsaved progress is lost."
+msgstr "更多玩家需要 Super Game Boy 模式。未保存的进度将丢失。"
+
+msgid "Switch and reset"
+msgstr "切换并重置"
