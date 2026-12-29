@@ -20,136 +20,226 @@
 
 namespace {
 
-const int kPad = 14;
-const int kHeadH = 28;
-const int kColumnsH = 22;
-const int kRowH = 44;
-const int kRowGap = 4;
+const int kPad = 12;
+const int kHeadH = 64;
 const int kNoticeH = 50;
-const int kFootH = 36;
-const int kNameW = 200;
-const int kIconW = 48;
-const int kFlashFrames = 30;
+const int kColW = 144;
+const int kColH = 164;
+const int kBenchH = 62;
+
+//!The colors of the four pointer hands
+PixelColor PlayerColor(int p, int a = 255)
+{
+	static const uint8_t c[4][3] = { {0, 140, 255}, {255, 56, 56}, {16, 189, 13}, {255, 156, 0} };
+	return MenuRGBA(c[p][0], c[p][1], c[p][2], a);
+}
+
+//!A "<" or ">" with a 3 unit stroke: one anti-aliased outline, mitred at the tip and round at the ends
+class Chevron : public GuiElement
+{
+	public:
+		Chevron(int d) : dir(d), meshFeather(-1.0f) { width = 10; height = 20; }
+		void draw() override
+		{
+			if(!isVisible())
+				return;
+			const float scale = platform->getVideo()->getUIScale();
+			const float feather = scale > 0.0f ? 1.0f / scale : 1.0f;
+			if(feather != meshFeather)
+				build(feather);
+
+			const float ox = getLeft(), oy = getTop();
+			const int a = getAlpha();
+			scratch = mesh.vertices();
+			for(MeshVertex& v : scratch)
+			{
+				v.x += ox;
+				v.y += oy;
+				v.c.a = (uint8_t)((v.c.a * a + 127) / 255);
+			}
+			platform->getVideo()->getImageRenderer()->drawMesh(scratch.data(), scratch.size());
+			updateEffects();
+		}
+	private:
+		void build(float feather)
+		{
+			const float half = 1.6f, endX = 1.5f, tipX = 8.5f, top = 1.5f, mid = 10.0f, bottom = 18.5f;
+			const float run = tipX - endX, rise = mid - top;
+			const float len = sqrtf(run * run + rise * rise);
+			const float out = atan2f(-run / len, rise / len);	// the upper arm's outer normal
+			const float miter = half * len / rise;				// from the tip to the outline's two corners
+			const float pi = 3.14159265f;
+			const int steps = 8;
+
+			std::vector<GuiPoint> pts;
+			for(int k = 0; k <= steps; k++)	// round cap on the upper end
+			{
+				const float t = out - pi + pi * k / steps;
+				pts.push_back(GuiPoint{ endX + half * cosf(t), top + half * sinf(t) });
+			}
+			pts.push_back(GuiPoint{ tipX + miter, mid });
+			for(int k = 0; k <= steps; k++)	// and on the lower end
+			{
+				const float t = -out + pi * k / steps;
+				pts.push_back(GuiPoint{ endX + half * cosf(t), bottom + half * sinf(t) });
+			}
+			pts.push_back(GuiPoint{ tipX - miter, mid });
+			if(dir < 0)
+				for(GuiPoint& p : pts)
+					p.x = width - p.x;
+
+			mesh = GuiMesh(feather);
+			mesh.addPolygon(pts, GuiFill::solid(MenuRGBA(0, 0, 0)));
+			meshFeather = feather;
+		}
+
+		int dir;
+		float meshFeather;
+		GuiMesh mesh;
+		std::vector<MeshVertex> scratch;
+};
 
 class PlayersView : public GuiPopover
 {
 	public:
-		PlayersView(const PlayersSetup& s, const std::vector<PlayerController>& list) :
+		PlayersView(const PlayersSetup& setup, const std::vector<PlayerController>& list, ControllerStatus& s, int lastMoved) :
 			GuiPopover(GuiPopover::Anchor(), GuiPopover::Insets(8, 8, 16)),
-			setup(s), controllers(list), actionChosen(false), keepRow(-1)
+			status(s), iconCharging(controller_charging_black_png), last(lastMoved), actionChosen(false), moveChannel(-1), moveDir(0), done(nullptr)
 		{
-			for(int i = 0; i < PlayerSeats::COUNT; i++)
-				flash[i] = 0;
-
 			const int screenW = platform->getVideo()->getScreenWidth();
-			const int panelW = std::min(screenW - 40, 660);
-			const int innerW = panelW - 2 * kPad;
-			const int columns = setup.places + 1;	// and "Not playing"
-			const int cellW = std::min(110, (innerW - 16 - kIconW - kNameW) / columns);
-			const int nameW = innerW - 16 - kIconW - cellW * columns;
-			const int rows = (int)controllers.size();
+			const int places = setup.places;
+			const int panelW = std::min(screenW - 20, std::max(places * kColW + 2 * kPad, 440));
 			const int noticeH = setup.notice ? kNoticeH + 6 : 0;
-			const int panelH = 2 * kPad + kHeadH + 6 + noticeH + kColumnsH + rows * (kRowH + kRowGap) + 8 + kFootH;
+			std::vector<const PlayerController *> spares;
+			for(const PlayerController& c : list)
+				if(playerMapping[c.channel] >= places)
+					spares.push_back(&c);
+			const int benchH = spares.empty() ? 0 : kBenchH;
+			const int panelH = kHeadH + noticeH + kColH + 2 * kPad + benchH;
+			const MenuPalette& pal = MenuPaletteCurrent();
 
-			GuiLayout& content = ui.column().size(innerW, panelH - 2 * kPad);
+			GuiLayout& content = ui.column().size(panelW, panelH).align(LAYOUT_ALIGN::CENTRE);
 
-			GuiLayout& head = ui.row().size(innerW, kHeadH).align(LAYOUT_ALIGN::CENTRE);
-			head.add(ui.label("Players").fontSize(22));
-			head.addSpace();
-			head.add(ui.label(setup.places == 1 ? "1 player" : setup.places == 2 ? "Up to 2 players" : "Up to 4 players")
-				.fontSize(UI_FONT_SMALL).muted());
-			content.add(head).addGap(6);
+			GuiShape& band = ui.make<GuiShape>(panelW, kHeadH);
+			band.setShape(SHAPE::RECTANGLE);
+			band.setCorners(GuiCorners(16.0f, 16.0f, 0.0f, 0.0f));
+			band.setPaint(GuiPaint().gradient(pal.chromeLight, pal.chromeDark));
+			GuiCard& head = ui.card().selectable(false).style(GuiShapeStyle()).size(panelW, kHeadH);
+			head.add(band);
+			GuiLabel& title = ui.label("Players").fontSize(24);
+			title.setColor(MenuRGBA(255, 255, 255));
+			GuiLayout& bar = ui.row().size(panelW, kHeadH).pad(20, 0).align(LAYOUT_ALIGN::CENTRE);
+			// centred on the capital, not on the descender of the "y": the gap moves it down by half
+			GuiLayout& heading = ui.column();
+			heading.addGap(4).add(title);
+			bar.add(heading);
+			bar.addSpace();
+			done = &button("Done", 120, [this]{ dismiss(); });
+			bar.add(*done);
+			head.add(bar);
+			content.add(head);
 
 			if(setup.notice)
 			{
 				const int buttonW = setup.action ? 150 : 0;
 				std::vector<std::string> lines;
-				MenuPopover_Wrap(lines, Tr(setup.notice), MenuPopover_HintChars(innerW - buttonW - 24));
+				MenuPopover_Wrap(lines, Tr(setup.notice), MenuPopover_HintChars(panelW - buttonW - 48));
 				GuiLayout& text = ui.column().gap(2);
 				for(size_t i = 0; i < lines.size() && i < 3; i++)
 					text.add(ui.label(lines[i].c_str()).fontSize(UI_FONT_SMALL));
-				GuiLayout& line = ui.row().size(innerW, kNoticeH).pad(8, 0).align(LAYOUT_ALIGN::CENTRE);
+				GuiLayout& line = ui.row().size(panelW, kNoticeH).pad(20, 0).align(LAYOUT_ALIGN::CENTRE);
 				line.add(text);
 				line.addSpace();
 				if(setup.action)
 					line.add(button(setup.action, buttonW, [this]{ actionChosen = true; }));
-				content.add(line).addGap(6);
+				content.addGap(6).add(line);
 			}
 
-			GuiLayout& names = ui.row().size(innerW, kColumnsH).pad(8, 0).align(LAYOUT_ALIGN::CENTRE);
-			names.add(ui.row().size(kIconW + nameW, kColumnsH));
-			static const char * const places[] = { "Player 1", "Player 2", "Player 3", "Player 4" };
-			for(int c = 0; c < columns; c++)
+			static const char * const names[] = { "Player 1", "Player 2", "Player 3", "Player 4" };
+			GuiLayout& cols = ui.row().size(places * kColW, kColH);
+			for(int p = 0; p < places; p++)
 			{
-				const char * title = c == setup.places ? "Not playing" : (setup.places == 1 ? "Playing" : places[c]);
-				GuiLabel& l = ui.label(title).fontSize(UI_FONT_SMALL).muted();
-				l.setMaxWidth(cellW - 4);
-				names.add(ui.row().size(cellW, kColumnsH).align(LAYOUT_ALIGN::CENTRE).add(l));
-			}
-			content.add(names);
+				GuiCard& col = ui.card().selectable(false).style(GuiShapeStyle()).size(kColW, kColH);
+				const PlayerController * pc = nullptr;
+				for(const PlayerController& c : list)
+					if(playerMapping[c.channel] == p)
+						pc = &c;
 
-			for(int r = 0; r < rows; r++)
-			{
-				const PlayerController& pc = controllers[r];
-				Row row;
-				row.channel = pc.channel;
-
-				// the icons are white, for the footer: they sit on a colored tile here
-				row.tile = &ui.make<GuiShape>(40, 32);
-				row.tile->setShape(SHAPE::RECTANGLE);
-				GuiCard& icon = ui.card().selectable(false).style(GuiShapeStyle()).size(kIconW, kRowH);
-				icon.add(*row.tile);
-				if(pc.icon)
-					icon.add(ui.make<GuiImage>(pc.icon));
-
-				GuiLayout& about = ui.column().gap(2);
-				GuiLabel& name = ui.label(pc.name.c_str()).fontSize(16);
-				name.setMaxWidth(nameW - 8);
-				about.add(name);
-				if(!pc.detail.empty())
-					about.add(ui.label(pc.detail.c_str()).fontSize(UI_FONT_SMALL - 2).muted());
-				GuiLayout& nameBox = ui.row().size(nameW, kRowH).align(LAYOUT_ALIGN::CENTRE);
-				nameBox.add(about);
-
-				GuiLayout& line = ui.row().size(innerW - 16, kRowH).align(LAYOUT_ALIGN::CENTRE);
-				line.add(icon).add(nameBox);
-				for(int c = 0; c < columns; c++)
+				if(pc)
 				{
-					Cell cell;
-					cell.pill = &ui.make<GuiShape>(pillWidth(cellW), 26);
-					cell.label = &ui.label(" ").fontSize(15);
-					cell.box = &ui.card().selectable(false).style(GuiShapeStyle()).size(cellW, kRowH);
-					cell.box->add(*cell.pill).add(*cell.label);
-					// the arrows of the selected row: left and right move the controller
-					cell.left = &ui.make<GuiShape>(7, 12);
-					cell.left->setArrow(SHAPE::TRIANGLE_LEFT, MenuPaletteCurrent().accent, MenuPaletteCurrent().accent);
-					cell.right = &ui.make<GuiShape>(7, 12);
-					cell.right->setArrow(SHAPE::TRIANGLE_RIGHT, MenuPaletteCurrent().accent, MenuPaletteCurrent().accent);
-					cell.box->add(*cell.left, GuiItem().at(LAYOUT_ALIGN::START, LAYOUT_ALIGN::CENTRE));
-					cell.box->add(*cell.right, GuiItem().at(LAYOUT_ALIGN::END, LAYOUT_ALIGN::CENTRE));
-					line.add(*cell.box);
-					row.cells.push_back(cell);
+					GuiShape& tint = ui.make<GuiShape>(kColW, kColH);
+					tint.setShape(SHAPE::RECTANGLE);
+					tint.setCorners(GuiCorners(10.0f));
+					col.add(tint);
+					tiles.push_back({ &tint, pc->channel, p, pc->pressed });
 				}
 
-				row.card = &ui.card();
-				row.card->size(innerW, kRowH).style(MenuRowHighlightStyle()).corners(GuiCorners(10.0f)).pad(8, 0);
-				row.card->add(line);
-				content.addGap(kRowGap).add(*row.card);
-				entries.push_back(row);
+				GuiLayout& top = ui.column().size(kColW, 34).gap(3).align(LAYOUT_ALIGN::CENTRE);
+				top.add(ui.label(names[p]).fontSize(17));
+				GuiShape& underline = ui.make<GuiShape>(28, 4);
+				underline.setShape(SHAPE::RECTANGLE);
+				underline.setCorners(GuiCorners(2.0f));
+				underline.setPaint(GuiPaint().color(PlayerColor(p)));
+				top.add(underline);
+				col.add(top, GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::START));
+
+				GuiLayout& body = ui.column().size(kColW, 98).gap(9).align(LAYOUT_ALIGN::CENTRE);
+				if(!pc)
+				{
+					GuiShape& ring = ui.make<GuiShape>(12, 12);
+					ring.setShape(SHAPE::ELLIPSE);
+					ring.setPaint(GuiPaint().stroke(1.5f, pal.outlineStrong));
+					body.addGap(34).add(ring);
+				}
+				else
+				{
+					GuiCard& icon = ui.card().selectable(false).style(GuiShapeStyle()).size(64, 42);
+					if(pc->icon)
+						icon.add(ui.make<GuiImage>(pc->icon), GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::CENTRE));
+					body.add(icon);
+
+					body.add(battery(*pc));
+					body.add(lights(pc->channel, PlayerColor(p)));
+				}
+				col.add(body, GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::END));
+
+				for(int dir = -1; pc && dir <= 1; dir += 2)
+				{
+					if(status.stepTarget(pc->channel, dir) < 0)
+						continue;
+					GuiCard& arrow = ui.card().selectable(false).style(GuiShapeStyle()).size(36, 100);
+					arrow.add(ui.make<Chevron>(dir), GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::CENTRE));
+					col.add(arrow, GuiItem().at(dir < 0 ? LAYOUT_ALIGN::START : LAYOUT_ALIGN::END, LAYOUT_ALIGN::CENTRE));
+					arrows.push_back({ &arrow, pc->channel, dir });
+				}
+				cols.add(col);
+			}
+			content.addGap(kPad).add(cols);
+
+			if(benchH)
+			{
+				GuiShape& fill = ui.make<GuiShape>(panelW, kBenchH);
+				fill.setShape(SHAPE::RECTANGLE);
+				fill.setCorners(GuiCorners(0.0f, 0.0f, 16.0f, 16.0f));
+				fill.setPaint(GuiPaint().color(MenuRGBA(242, 242, 242)));
+				GuiShape& rule = ui.make<GuiShape>(panelW, 1);
+				rule.setPaint(GuiPaint().color(pal.outline));
+				GuiCard& bench = ui.card().selectable(false).style(GuiShapeStyle()).pad(0, 0).size(panelW, kBenchH);
+				bench.add(fill);
+				bench.add(rule, GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::START));
+
+				GuiLayout& row = ui.row().size(panelW, kBenchH).pad(20, 0).gap(8).align(LAYOUT_ALIGN::CENTRE);
+				row.add(ui.label("Not playing").fontSize(UI_FONT_SMALL).muted());
+				row.addSpace();
+				for(const PlayerController * pc : spares)
+					row.add(spare(*pc));
+				bench.add(row);
+				content.addGap(kPad).add(bench);
 			}
 
-			GuiLayout& foot = ui.row().size(innerW, kFootH).gap(10).align(LAYOUT_ALIGN::CENTRE);
-			GuiLabel& help = ui.label("Press a button on a controller to find its row.").fontSize(UI_FONT_SMALL - 2).muted();
-			help.setMaxWidth(innerW - 240);
-			foot.add(help);
-			foot.addSpace();
-			foot.add(button("Reset", 100, []{ PlayerSeats::Reset(); }));
-			foot.add(button("Done", 100, [this]{ dismiss(); }));
-			content.addGap(8).add(foot);
-
-			GuiCard& panel = ui.card().selectable(false).style(MenuPopoverStyle()).corners(GuiCorners(14.0f)).pad(kPad, kPad).size(panelW, panelH);
+			GuiCard& panel = ui.card().selectable(false).style(MenuPopoverStyle()).corners(GuiCorners(16.0f)).pad(0, 0).size(panelW, panelH);
 			panel.add(content);
-			setPanel(panel, MenuPaletteCurrent().surfaceRaised);
+			setPanel(panel, pal.surfaceRaised);
 			refresh();
 		}
 
@@ -161,110 +251,121 @@ class PlayersView : public GuiPopover
 
 			const InputPadData& pad = c->getPadData();
 			const int chan = c->getChannel();
-			const uint32_t directions = INPUT_BTN_UP | INPUT_BTN_DOWN | INPUT_BTN_LEFT | INPUT_BTN_RIGHT;
-			if(chan >= 0 && chan < PlayerSeats::COUNT && (pad.buttons_d & ~directions))
-				flash[chan] = kFlashFrames;
-
-			// left and right move the controller of the selected row
 			const int step = c->right() ? 1 : c->left() ? -1 : 0;
-			for(size_t r = 0; step != 0 && r < entries.size(); r++)
+			if(step && chan >= 0 && chan < PlayerSeats::COUNT)
 			{
-				if(!entries[r].card->isSelected())
-					continue;
-				const int place = std::max(0, std::min(setup.places, column(entries[r].channel) + step));
-				seat(entries[r].channel, place);
-				keepRow = (int)r;
-				break;
+				// left and right move the controller that pressed them. The GamePad never moves: it
+				// moves the one controller there is to move
+				moveChannel = chan;
+				moveDir = step;
 			}
-
-			// a click or tap on a cell puts that row's controller there
 			if(pad.validPointer && MenuPrimaryTrigger()->isClicked(c))
-				for(size_t r = 0; r < entries.size(); r++)
-					for(size_t col = 0; col < entries[r].cells.size(); col++)
-						if(entries[r].cells[col].box->isInside(pad.cursor_x, pad.cursor_y))
-							seat(entries[r].channel, (int)col);
-		}
-
-		//!Once a frame, after the screen has updated
-		void refresh()
-		{
-			// The window also steps the selection on left and right, off the end of a row to the next one: put it back
-			if(keepRow >= 0)
-			{
-				for(size_t r = 0; r < entries.size(); r++)
-					entries[r].card->deselect();
-				entries[(size_t)keepRow].card->select();
-				keepRow = -1;
-			}
-
-			const MenuPalette& pal = MenuPaletteCurrent();
-			for(size_t r = 0; r < entries.size(); r++)
-			{
-				Row& row = entries[r];
-				const bool selected = row.card->isSelected();
-				const int now = column(row.channel);
-				row.tile->setPaint(GuiPaint().color(flash[row.channel] > 0 ? pal.accent : pal.accentDark));
-				for(int col = 0; col < (int)row.cells.size(); col++)
-				{
-					Cell& cell = row.cells[(size_t)col];
-					const bool here = col == now;
-					const bool out = col == setup.places;
-					cell.pill->setPaint(GuiPaint().color(!here ? MenuRGBA(0, 0, 0, 30) : out ? MenuRGBA(96, 96, 96) : pal.accent));
-					cell.pill->setSize(here ? pillWidth(cell.box->getWidth()) : 8, here ? 26 : 8);
-					cell.pill->setShape(here ? SHAPE::RECTANGLE : SHAPE::ELLIPSE);
-					cell.pill->setCorners(GuiCorners(13.0f));
-					cell.left->setVisible(here && selected && col > 0);
-					cell.right->setVisible(here && selected && col < setup.places);
-					static const char * const tags[] = { "P1", "P2", "P3", "P4" };
-					std::string text;
-					if(here)
+				for(const Arrow& a : arrows)
+					if(a.box->isInside(pad.cursor_x, pad.cursor_y))
 					{
-						text = out ? Tr("Off") : (setup.places == 1 ? Tr("On") : tags[col]);
+						moveChannel = a.channel;
+						moveDir = a.dir;
 					}
-					cell.label->setRawText(text.c_str());
-					cell.label->setColor(MenuRGBA(255, 255, 255));
-				}
-			}
-			for(int i = 0; i < PlayerSeats::COUNT; i++)
-				if(flash[i] > 0)
-					flash[i]--;
 		}
 
+		//!Once a frame, after the screen has updated. True if a controller changed player
+		bool refresh()
+		{
+			// tinted: the controller with a button down, or the one that moved last
+			for(const Tile& t : tiles)
+				t.back->setPaint(GuiPaint().color(t.player < 0 ? MenuRGBA(0, 0, 0, t.pressed || t.channel == last ? 16 : 0) : PlayerColor(t.player, t.pressed || t.channel == last ? 28 : 0)));
+			const int to = moveChannel < 0 ? -1 : status.stepTarget(moveChannel, moveDir);
+			if(to >= 0)
+				{
+				PlayerSeats::Move(moveChannel, to);
+				last = moveChannel;
+			}
+			moveChannel = -1;
+			return to >= 0;
+		}
+
+		int lastMoved() const { return last; }
 		bool choseAction() const { return actionChosen; }
-		void selectFirst() { if(!entries.empty()) entries[0].card->select(); }
+		void selectDone() { done->select(); }
 
 	private:
-		struct Cell { GuiCard * box; GuiShape * pill; GuiLabel * label; GuiShape * left; GuiShape * right; };
-		struct Row { int channel; GuiCard * card; GuiShape * tile; std::vector<Cell> cells; };
+		struct Tile { GuiShape * back; int channel; int player; bool pressed; };
+		struct Arrow { GuiCard * box; int channel; int dir; };
 
-		static int pillWidth(int cellW) { return std::min(cellW - 20, 72); }
+		//!The battery: an empty casing with a bolt while charging, nothing at all without one
+		GuiCard& battery(const PlayerController& pc)
+		{
+			GuiCard& power = ui.card().selectable(false).style(GuiShapeStyle()).size(BatteryGlyph::BODY_W + BatteryGlyph::NUB_W, 14);
+			if(pc.charging || pc.segs >= 0)
+			{
+				BatteryGlyph& glyph = ui.make<BatteryGlyph>();
+				glyph.set(pc.charging ? 0 : pc.segs, (!pc.charging && pc.segs <= 1) ? MenuRGBA(217, 138, 0) : MenuRGBA(0, 0, 0));
+				power.add(glyph, GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::CENTRE));
+				if(pc.charging)
+					power.add(ui.make<GuiImage>(&iconCharging), GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::CENTRE));
+			}
+			return power;
+		}
 
-		//!The column a channel is in; the last is "Not playing"
-		int column(int channel) const
+		//!What tells two alike apart: the lights on the controller itself, or on Linux its number
+		GuiElement& lights(int channel, PixelColor lit)
 		{
-			const int p = playerMapping[channel];
-			return (p >= 0 && p < setup.places) ? p : setup.places;
+#ifdef __linux__
+			(void)lit;
+			return ui.label(std::to_string(channel + 1).c_str()).fontSize(UI_FONT_SMALL).muted();
+#else
+			GuiLayout& row = ui.row().gap(6);
+			for(int l = 0; l < PlayerSeats::COUNT; l++)
+			{
+				GuiShape& dot = ui.make<GuiShape>(6, 6);
+				dot.setShape(SHAPE::ELLIPSE);
+				dot.setPaint(GuiPaint().color(l == channel ? lit : MenuPaletteCurrent().outline));
+				row.add(dot);
+			}
+			return row;
+#endif
 		}
-		void seat(int channel, int col)
+
+		//!A controller without a place: its icon over its channel. Left, or a click, joins it
+		GuiCard& spare(const PlayerController& pc)
 		{
-			if(col != column(channel))
-				PlayerSeats::Move(channel, col < setup.places ? col : -1);
+			const int w = 64, h = 56;
+			GuiCard& box = ui.card().selectable(false).style(GuiShapeStyle()).size(w, h);
+			GuiShape& tint = ui.make<GuiShape>(w, h);
+			tint.setShape(SHAPE::RECTANGLE);
+			tint.setCorners(GuiCorners(10.0f));
+			box.add(tint);
+			tiles.push_back({ &tint, pc.channel, -1, pc.pressed });
+
+			GuiLayout& column = ui.column().size(w, h).gap(6).align(LAYOUT_ALIGN::CENTRE);
+			GuiCard& icon = ui.card().selectable(false).style(GuiShapeStyle()).size(w, 36);
+			if(pc.icon)
+				icon.add(ui.make<GuiImage>(pc.icon), GuiItem().at(LAYOUT_ALIGN::CENTRE, LAYOUT_ALIGN::CENTRE));
+			column.add(icon);
+			column.add(lights(pc.channel, MenuRGBA(85, 85, 85)));
+			box.add(column);
+			if(status.stepTarget(pc.channel, -1) >= 0)
+				arrows.push_back({ &box, pc.channel, -1 });
+			return box;
 		}
+
 		GuiCard& button(const char * text, int w, std::function<void()> fn)
 		{
 			GuiCard& card = ui.card();
-			card.size(w, 34).style(MenuChipStyle()).corners(GuiCorners(17.0f));
+			card.size(w, 38).style(MenuChipStyle()).corners(GuiCorners(19.0f));
 			card.add(ui.label(text).fontSize(17));
 			card.onClick(fn);
 			return card;
 		}
 
-		PlayersSetup setup;
-		std::vector<PlayerController> controllers;
-		std::vector<Row> entries;
+		ControllerStatus& status;
+		std::vector<Tile> tiles;
+		std::vector<Arrow> arrows;
+		GuiImageData iconCharging;
+		int last;
 		bool actionChosen;
-		int keepRow;
-		int flash[PlayerSeats::COUNT];
+		int moveChannel, moveDir;
+		GuiCard * done;
 };
 
 //!Changes whenever the rows would
@@ -272,7 +373,7 @@ std::string Signature(const std::vector<PlayerController>& list)
 {
 	std::string s;
 	for(size_t i = 0; i < list.size(); i++)
-		s += std::to_string(list[i].channel) + list[i].name + list[i].detail + ";";
+		s += std::to_string(list[i].channel) + list[i].name + std::to_string(list[i].segs) + std::to_string(list[i].charging) + std::to_string(list[i].pressed) + ";";
 	return s;
 }
 
@@ -281,25 +382,29 @@ std::string Signature(const std::vector<PlayerController>& list)
 bool RunPlayersPanel(const PlayersSetup& setup, ControllerStatus& status)
 {
 	MenuPageDisabled pageDisabled;
+	int last = -1;
 	while(true)
 	{
 		status.update();
 		const std::vector<PlayerController> list = status.roster();
 		const std::string signature = Signature(list);
 
-		PlayersView view(setup, list);
+		PlayersView view(setup, list, status, last);
 		MenuScreenWindow screen(view);
 		if(!MenuUpdateGui())
 			return false;
 		MenuMainWindow().changeFocus(&screen.window());
-		view.selectFirst();
+		view.selectDone();
 
 		while(true)
 		{
 			if(!MenuUpdateGui())
 				return false;	// the app is exiting
-			view.refresh();
+			const bool moved = view.refresh();
+			last = view.lastMoved();
 			status.update();
+			if(moved)
+				break;	// build the cards again
 			if(view.choseAction())
 				return true;
 			if(view.isDismissed())

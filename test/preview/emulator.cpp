@@ -177,7 +177,8 @@ void gbCheatsAllocate() {}
 void gbCleanUp() {}
 void gbColorFilterAllocate() {}
 void gbGetHardwareType() {}
-void gbReset() {}
+// a Super Game Boy cartridge starts in that mode, so its Players screen can be rendered
+void gbReset() { gbSgbMode = gbRom && gbRomSize > 0x146 && gbRom[0x146] == 0x03; }
 void gbSoundReset() {}
 void gbSoundSetDeclicking( bool enable ) {}
 bool gbUpdateSizes() { return true; }

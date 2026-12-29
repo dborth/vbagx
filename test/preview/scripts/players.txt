@@ -1,5 +1,7 @@
-# Load the first game, then tour the Players button and panel with three controllers
-pads 3
+# Load the first game and show the player strip. It takes one player, so there are no arrows however many
+# controllers there are. For the Players panel, put a Super Game Boy cartridge (0x146 = 3, with a CRC listed in
+# tools/gamedb/sgb_players.txt) first in the game list
+pads 4
 wait 90
 press down
 press a
@@ -7,18 +9,3 @@ wait 90
 press home
 wait 60
 snap players-strip
-press down 2
-snap players-selected
-press a
-wait 40
-snap players-panel
-press right
-wait 10
-snap players-moved
-press down
-press right 4
-wait 10
-snap players-out
-press b
-wait 30
-snap players-closed

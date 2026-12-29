@@ -4,7 +4,7 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 
 ## Unreleased
 * Fixed tilt not reaching the game in **Yoshi - Topsy-Turvy** (USA): the cartridge's tilt sensor is now enabled
-* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. The controller strip in the footer is now a button: it opens one screen where every connected controller can be moved between players or set to not play, and two controllers swap rather than doubling up. Only as many places as the current setup takes are shown
+* **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. In a game for two or more, arrows beside the controller strip open one screen where each controller moves between players, and two controllers swap rather than doubling up. The Wii U GamePad is always Player 1. In a single-player game every controller is Player 1. The strip no longer has P1 to P4 labels
 * Player assignments now start over each time a game is loaded, and fast forward follows Player 1
 * GBA and Game Boy Color games take one player. Super Game Boy multiplayer games are recognised when loaded and get two or four places; run outside Super Game Boy mode, the Players screen offers to switch
 * Rumble, tilt and the pointer now follow Player 1

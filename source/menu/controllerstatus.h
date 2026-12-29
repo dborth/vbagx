@@ -8,21 +8,11 @@
  * The controller strip at the bottom left of the game menu: an icon for what
  * is connected on each of the four channels, with its battery below, and the
  * GamePad on its own at the far left: always on Wii U, and on Wii only while a
- * GamePad is connected (the other columns close up when it isn't).
+ * GamePad is connected (the other columns close up when it isn't). There are no
+ * player labels: the column is the player.
  *
- *   ControllerStatus status(trigA);
- *   status.setPlaces(2);               // how many players the game takes
- *   status.appendTo(window);
- *   ...
- *   status.update();                   // every frame
- *   if(status.clicked())               // was the Players button chosen?
- *
- * The whole strip is the "Players" button. P1 to P4 show the controller playing
- * as each (see playerseats.h); only as many places as the game takes are shown.
- *
- * A Classic Controller, Pro Controller or Nunchuk is shown instead of the
- * Wiimote it rides on, with that Wiimote's battery below it. Controllers that
- * have no battery to report (GameCube pads) show the icon alone.
+ * In a game for two or more, a button with two arrows follows the columns
+ * whenever a controller can change player. It opens the Players panel.
  ***************************************************************************/
 #pragma once
 #ifndef HW_DOL
@@ -32,6 +22,7 @@
 #include <vector>
 #include "../playerseats.h"
 #include "menu.h"
+#include "playerspanel.h"
 
 //!A battery: a 1px casing and nub with up to four bars, drawn as one element so every edge can be put on a
 //!whole framebuffer pixel. On a 16:9 Wii a design unit is 0.75 pixels wide, so parts laid out in units
@@ -122,7 +113,9 @@ struct PlayerController
 	int channel;
 	GuiImageData * icon;
 	std::string name;
-	std::string detail;		//!< its battery, or empty
+	int segs;				//!< battery segments, -1 = none to show
+	bool charging;
+	bool pressed;			//!< a button other than a direction is down
 };
 
 class ControllerStatus
@@ -151,23 +144,28 @@ class ControllerStatus
 			numBadges(0),
 			drcColumn(DRC_ALWAYS),
 			divider(nullptr),
-			places(SLOTS),
-			frame(100, FRAME_H),
-			chip(100, FRAME_H),
-			caption("Players", 13, (PixelColor){255, 255, 255, 255})
+			places(2),
+			notice(false),
+			gamePad(false),
+			swapBtn(SWAP, SWAP),
+			disc(SWAP, SWAP),
+			line{{12, 3}, {12, 3}},
+			head{{7, 10}, {7, 10}}
 		{
-			// badge[0] is the GamePad, badge[1..4] are P1-P4
-			badge[numBadges++] = new Badge(nullptr, screenW);
-			for(int i = 0; i < SLOTS; i++)
+			// badge[0] is the GamePad, badge[1..4] are players 1 to 4
+			for(int i = 0; i <= SLOTS; i++)
+				badge[numBadges++] = new Badge(screenW);
+			disc.setShape(SHAPE::ELLIPSE);
+			swapBtn.setImage(&disc);
+			swapBtn.setTrigger(trig);
+			swapBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+			for(int i = 0; i < 2; i++)
 			{
-				char txt[3];
-				sprintf(txt, "P%d", i + 1);
-				badge[numBadges++] = new Badge(txt, screenW);
+				line[i].setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+				head[i].setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
 			}
-			chip.setImage(&frame);
-			chip.setTrigger(trig);
-			chip.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-			caption.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
+			head[0].setShape(SHAPE::TRIANGLE_RIGHT);
+			head[1].setShape(SHAPE::TRIANGLE_LEFT);
 
 			divider = new GuiShape(1, DIVIDER_H);
 			divider->setPaint(GuiPaint().color(MenuRGBA(255, 255, 255, 80)));
@@ -178,6 +176,7 @@ class ControllerStatus
 				apply(*badge[i], NONE, -1, false);
 			if(!drcColumn)
 				hide(*badge[0]);
+			showSwap(false);
 		}
 
 		~ControllerStatus()
@@ -189,35 +188,53 @@ class ControllerStatus
 		ControllerStatus(const ControllerStatus&) = delete;
 		ControllerStatus& operator=(const ControllerStatus&) = delete;
 
-		//!How many players the game takes (1 to 4): the places beyond are not shown
-		void setPlaces(int n)
+		//!What the game allows: how many players, and whether there is something to say about it
+		void setSetup(const PlayersSetup& setup)
 		{
-			if(n == places)
-				return;
-			places = n;
-			layout(drcColumn);
+			places = setup.places;
+			notice = setup.notice != nullptr;
 		}
 
 		//!The button itself, to put the selection back on it
-		GuiButton& button() { return chip; }
+		GuiButton& button() { return swapBtn; }
 
 		void appendTo(GuiWindow& w)
 		{
-			w.append(&chip);
-			w.append(&caption);
 			w.append(divider);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->appendTo(w);
+			w.append(&swapBtn);
+			for(int i = 0; i < 2; i++)
+			{
+				w.append(&line[i]);
+				w.append(&head[i]);
+			}
 		}
 
 		//!Applies an effect (slide in/out) to every part
 		void setEffect(int effect, int amount)
 		{
-			chip.setEffect(effect, amount);
-			caption.setEffect(effect, amount);
 			divider->setEffect(effect, amount);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->setEffect(effect, amount);
+			swapBtn.setEffect(effect, amount);
+			for(int i = 0; i < 2; i++)
+			{
+				line[i].setEffect(effect, amount);
+				head[i].setEffect(effect, amount);
+			}
+		}
+
+		//!The player the controller on `channel` would become, one step left or right; -1 if it cannot
+		int stepTarget(int channel, int dir) const
+		{
+			int to = playerMapping[channel] + dir;
+			if(dir < 0 && to >= places)
+				to = places - 1;
+			bool connected[SLOTS];
+			for(int i = 0; i < SLOTS; i++)
+				connected[i] = slots[i].kind != NONE;
+			return PlayerSeats::CanMove(channel, to, places, connected, gamePad) ? to : -1;
 		}
 
 		//!Reads the controllers and updates what is shown. Cheap when nothing changed.
@@ -236,10 +253,10 @@ class ControllerStatus
 			const uint32_t gamepadLevel = drc.hw_battery_level[INPUT_HW_DRC];
 			const bool gamepadCharging = drc.hw_charging[INPUT_HW_DRC];
 #endif
+			gamePad = drc.hw_connected[INPUT_HW_DRC];
 			const bool column = DRC_ALWAYS || here;
 			if(column != drcColumn)
 				layout(column);
-			leftSlot = Slot(here ? GAMEPAD : NONE, here ? Segments(gamepadLevel) : -1, here && gamepadCharging);
 			if(column)
 				apply(*badge[0], here ? GAMEPAD : NONE, here ? Segments(gamepadLevel) : -1, here && gamepadCharging);
 			else
@@ -291,35 +308,39 @@ class ControllerStatus
 			}
 		
 			showPlaces();
-			paintFrame();
+
+			bool movable = false;
+			for(int i = 0; i < SLOTS; i++)
+				movable = movable || stepTarget(i, -1) >= 0 || stepTarget(i, 1) >= 0;
+			showSwap(movable || (notice && places > 1));
 		}
 
 //!Whether the Players button was chosen
 		bool clicked()
 		{
-			return chip.getState() == STATE::CLICKED;
+			return swapBtn.getState() == STATE::CLICKED;
 		}
 
 		//!The connected controllers, in channel order. Valid after update()
 		std::vector<PlayerController> roster()
 		{
 			std::vector<PlayerController> list;
+			const uint32_t directions = INPUT_BTN_UP | INPUT_BTN_DOWN | INPUT_BTN_LEFT | INPUT_BTN_RIGHT;
 			for(int i = 0; i < SLOTS; i++)
 			{
-				Slot slot = slots[i];
-				// channel 0 always exists for the application: the left slot's controller, or the keyboard
-				if(slot.kind == NONE && i == 0)
-					slot = leftSlot;
-				if(slot.kind == NONE && i != 0)
+				const Slot& slot = slots[i];
+				if(slot.kind == NONE)
 					continue;
 				PlayerController c;
 				c.channel = i;
-				c.icon = slot.kind == NONE ? nullptr : IconFor(slot.kind);
-				c.name = std::string(Tr(NameFor(slot.kind))) + " " + std::to_string(i + 1);
-				if(slot.charging)
-					c.detail = Tr("Charging");
-				else if(slot.segs >= 0)
-					c.detail = std::string(Tr("Battery")) + " " + std::to_string(slot.segs * 25) + "%";
+				c.icon = PanelIconFor(slot.kind);
+				c.name = Tr(NameFor(slot.kind));
+#ifdef __linux__
+				c.name += " " + std::to_string(i + 1); // no lights to tell two alike apart
+#endif
+				c.segs = slot.segs;
+				c.charging = slot.charging;
+				c.pressed = (controller[i]->getPadData().buttons_h & ~directions) != 0;
 				list.push_back(c);
 			}
 			return list;
@@ -345,11 +366,9 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 		static const int ICON_BOX_H = 30;		// icons are centered in a box this tall...
 		static const int ICON_BOX_BOTTOM = 58;	// ...whose bottom edge is this high
 		static const int BATTERY_CY = 44;		// battery's vertical center
-		static const int LABEL_BOTTOM = 20;
 		static const int DIVIDER_H = 64;
 		static const int DIVIDER_BOTTOM = 22;
-		static const int FRAME_H = 96, FRAME_BOTTOM = 10, FRAME_PAD = 8, FRAME_MIN_W = 84;
-		static const int CAPTION_BOTTOM = 87;
+		static const int SWAP = 26, SWAP_CY = 73;	// the arrows button
 
 		// Battery (see BatteryGlyph)
 		static const int BODY_W = BatteryGlyph::BODY_W, BODY_H = BatteryGlyph::BODY_H;
@@ -375,28 +394,17 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 		{
 			int cx;
 			int key;				// what is shown now, so unchanged frames cost nothing
-			bool hasLabel;
 			int screenW;
 			GuiImage icon;
 			GuiImage bolt;
 			GuiShape ring;			// placeholder for an empty slot
 			BatteryGlyph battery;
-			GuiText * label;
 
-			Badge(const char * text, int sw) :
-				cx(0), key(-1), hasLabel(text != nullptr), screenW(sw),
-				ring(12, 12),
-				label(nullptr)
+			Badge(int sw) :
+				cx(0), key(-1), screenW(sw), ring(12, 12)
 			{
 				ring.setShape(SHAPE::ELLIPSE);
 				ring.setPaint(GuiPaint().stroke(1.0f, White(90)));
-
-				if(hasLabel)
-					label = new GuiText(text, 15, White());
-			}
-			~Badge()
-			{
-				delete label;
 			}
 
 			//!Centers an element on a column (odd widths round the left edge down)
@@ -420,8 +428,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 				place(&ring, cx, ICON_BOX_BOTTOM + ICON_BOX_H / 2 - 6);
 
 				placeAt(&battery, cx + BATT_LEFT, BATT_BOTTOM);
-				if(label)
-					place(label, cx, LABEL_BOTTOM);
 			}
 
 			void appendTo(GuiWindow& w)
@@ -430,7 +436,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 				w.append(&icon);
 				w.append(&battery);
 				w.append(&bolt);
-				if(label) w.append(label);
 			}
 
 			void setEffect(int effect, int amount)
@@ -439,7 +444,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 				icon.setEffect(effect, amount);
 				battery.setEffect(effect, amount);
 				bolt.setEffect(effect, amount);
-				if(label) label->setEffect(effect, amount);
 			}
 		};
 
@@ -465,6 +469,28 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 					default: break;
 				}
 			return data;
+		}
+
+		//!The panel is white, so it has its own black icons (the strip's are white)
+		GuiImageData * PanelIconFor(Kind kind)
+		{
+			switch(kind)
+			{
+#ifdef __linux__
+				case SDL_PAD: return &darkSdlPad;
+#endif
+				case NUNCHUK: return &darkNunchuk;
+				case CLASSIC: return &darkClassic;
+				case PRO: return &darkPro;
+				case GAMECUBE: return &darkGameCube;
+#ifdef __SWITCH__
+				case SWITCH_PRO: return &darkSwitchPro;
+				case JOYCONS: return &darkJoyCons;
+				case JOYCON_L: return &darkJoyConLeft;
+				case JOYCON_R: return &darkJoyConRight;
+#endif
+				default: return &darkWiimote;
+			}
 		}
 
 		static const char * NameFor(Kind kind)
@@ -497,42 +523,48 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 				x += pitch + GAP;
 			for(int i = 0; i < SLOTS; i++)
 				badge[1 + i]->setCenter(x + pitch / 2 + i * pitch);
-			const int width = std::max((int)FRAME_MIN_W, x + places * pitch - LEFT_MARGIN + 2 * FRAME_PAD);
-			frame.setSize(width, FRAME_H);
-			chip.setSize(width, FRAME_H);
-			chip.setPosition(LEFT_MARGIN - FRAME_PAD, -FRAME_BOTTOM);
-			caption.setPosition(LEFT_MARGIN, -CAPTION_BOTTOM);
-			paintFrame();
+			// the arrows button follows the last column
+			const int sx = x + SLOTS * pitch, mid = sx + SWAP / 2;
+			swapBtn.setPosition(sx, -(SWAP_CY - SWAP / 2));
+			line[0].setPosition(mid - 8, -(SWAP_CY + 4));
+			head[0].setPosition(mid + 3, -(SWAP_CY + 1));
+			line[1].setPosition(mid - 4, -(SWAP_CY - 6));
+			head[1].setPosition(mid - 10, -(SWAP_CY - 9));
 			divider->setVisible(drc);
 			divider->setPosition(x - GAP / 2 - screenW / 2, -DIVIDER_BOTTOM);
 			for(int i = 0; i < numBadges; i++)	// everything moved: have apply() redo it all
 				badge[i]->key = -1;
 		}
 
-		//!The frame brightens while the button is selected
-		void paintFrame()
+		//!Only the arrows change when the button is selected: white on a white disc turns them blue
+		void showSwap(bool visible)
 		{
-			const STATE state = chip.getState();
+			swapBtn.setVisible(visible);
+			if(!visible)
+				swapBtn.setState(STATE::DISABLED);
+			else if(swapBtn.getState() == STATE::DISABLED)
+				swapBtn.setState(STATE::DEFAULT);
+			const STATE state = swapBtn.getState();
 			const bool lit = state == STATE::SELECTED || state == STATE::HELD;
-			frame.setPaint(GuiPaint().color(White(lit ? 55 : 16)).stroke(lit ? 2.0f : 1.0f, White(lit ? 255 : 100)));
+			disc.setPaint(GuiPaint().color(White(lit ? 255 : 0)));
+			const PixelColor c = lit ? MenuPaletteCurrent().accent : White();
+			for(int i = 0; i < 2; i++)
+			{
+				line[i].setPaint(GuiPaint().color(c));
+				head[i].setPaint(GuiPaint().color(c));
+				line[i].setVisible(visible);
+				head[i].setVisible(visible);
+			}
 		}
 
-		//!Puts each channel's controller under the player it is
+		//!Puts each controller in its player's column; in a single-player game, in its channel's
 		void showPlaces()
 		{
 			for(int p = 0; p < SLOTS; p++)
 			{
-				Badge & b = *badge[1 + p];
-				if(p >= places)
-				{
-					hide(b);
-					continue;
-				}
-				const int ch = PlayerSeats::ChannelFor(p);
+				const int ch = places < 2 ? p : PlayerSeats::ChannelFor(p);
 				Slot slot = ch >= 0 ? slots[ch] : Slot();
-				if(ch == 0 && slot.kind == NONE)
-					slot = leftSlot;
-				apply(b, slot);
+				apply(*badge[1 + p], slot);
 			}
 		}
 
@@ -546,7 +578,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 			b.icon.setVisible(false);
 			b.battery.setVisible(false);
 			b.bolt.setVisible(false);
-			if(b.label) b.label->setVisible(false);
 		}
 
 		//!Shows `kind` with `segs` battery segments (-1 = no battery shown), or the charging look
@@ -560,11 +591,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 			const bool present = (kind != NONE);
 			b.ring.setVisible(!present);
 			b.icon.setVisible(present);
-			if(b.label)
-			{
-				b.label->setVisible(true);
-				b.label->setAlpha(present ? 255 : 90);
-			}
 
 			if(present)
 			{
@@ -594,17 +620,27 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 #ifdef __SWITCH__
 		GuiImageData iconSwitchPro, iconJoyCons, iconJoyConLeft, iconJoyConRight;
 #endif
+		GuiImageData darkWiimote{controller_wiimote_black_png}, darkNunchuk{controller_nunchuk_black_png},
+			darkClassic{controller_classic_black_png}, darkPro{controller_wiiupro_black_png},
+			darkGameCube{controller_gamecube_black_png};
+#ifdef __linux__
+		GuiImageData darkSdlPad{controller_xbox_generic_black_png};
+#endif
+#ifdef __SWITCH__
+		GuiImageData darkSwitchPro{controller_switch_pro_black_png}, darkJoyCons{controller_joycons_black_png},
+			darkJoyConLeft{controller_joycon_left_black_png}, darkJoyConRight{controller_joycon_right_black_png};
+#endif
 		int screenW;
 		int numBadges;
 		bool drcColumn;				// whether the GamePad column is laid out
-		Badge * badge[SLOTS + 1];	// the GamePad first, then P1-P4
+		Badge * badge[SLOTS + 1];	// the GamePad first, then players 1 to 4
 		GuiShape * divider;
 		int places;
-		GuiShape frame;
-		GuiButton chip;			// the whole strip
-		GuiText caption;
+		bool notice, gamePad;
+		GuiButton swapBtn;
+		GuiShape disc;
+		GuiShape line[2], head[2];
 		Slot slots[SLOTS];		// by channel
-		Slot leftSlot;
 };
 
 #endif

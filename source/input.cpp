@@ -18,6 +18,7 @@
 #include "video.h"
 #include "input.h"
 #include "playerseats.h"
+#include "gameprofile.h"
 #include "gameinput.h"
 #include "libgui/Gui.h"
 #include "vbasupport.h"
@@ -302,10 +303,9 @@ uint32_t ClassicStyleHeld(const InputPadData& data)
 	return held;
 }
 
-uint32_t StandardMovement(unsigned short chan)
+//! The left stick of `pad` as directions
+static uint32_t StickMovement(const InputPadData& pad)
 {
-	if (!controller[chan]) return 0;
-	const InputPadData& pad = controller[chan]->getPadData();
 	uint32_t J = 0;
 
 	// Not for a single Joy-Con: its stick is its D-pad, so it goes through the buttons like one
@@ -318,6 +318,11 @@ uint32_t StandardMovement(unsigned short chan)
 	else if (pad.stickX > sensitivity) J |= VBA_RIGHT;
 
 	return J;
+}
+
+uint32_t StandardMovement(unsigned short chan)
+{
+	return controller[chan] ? StickMovement(controller[chan]->getPadData()) : 0;
 }
 
 uint32_t StandardDPad(unsigned short pad)
@@ -719,51 +724,21 @@ static uint32_t RightStickButtons(const InputPadData& data, uint32_t hw)
  * Reads the STATE (not changes) from a controller and reports
  * this STATE (not changes) to VBA
  ****************************************************************************/
-static uint32_t DecodeJoy(unsigned short pad)
+
+//! The keyboard can't stand in for a right stick, so it has its own fast forward key: C
+static uint32_t KeyboardTurbo(const InputPadData& data)
 {
-	if (!controller[pad]) return 0;
-	const InputPadData& data = controller[pad]->getPadData();
+	return (data.hw_connected[INPUT_HW_KEYBOARD] && EmuSettings.turboModeEnabled &&
+		(data.hw_buttons_h[INPUT_HW_KEYBOARD] & INPUT_TRIGGER_ZR)) ? VBA_SPEED : 0;
+}
 
-	// A finger on the touch screen points where it is, whether it taps or drags (the menu's pointer is hidden by a drag)
-	const TouchGesture& touch = controller[pad]->touch();
-	if (playerMapping[pad] != 0) {
-		// the pointer is Player 1's
-	} else if (touch.active || touch.ended) {
-		CursorX = touch.x;
-		CursorY = touch.y;
-		CursorValid = true;
-	} else {
-		CursorX = data.cursor_x;
-		CursorY = data.cursor_y;
-		CursorValid = data.validPointer;
-	}
-
-	// The keyboard can't stand in for a right stick, so it has its own fast forward key: C
-	const bool keyboard = data.hw_connected[INPUT_HW_KEYBOARD];
-	const bool keyboardTurbo = keyboard && EmuSettings.turboModeEnabled &&
-		(data.hw_buttons_h[INPUT_HW_KEYBOARD] & INPUT_TRIGGER_ZR);
-
-	// check for games that should have special Wii controls
-	if (EmuSettings.wiiControls) {
-		const GameInputFn gameInput = CurrentGameInput();
-		if (gameInput)
-		{
-			// The handlers know nothing of the keyboard, which keeps its Button Mappings beside them
-			uint32_t J = gameInput(pad);
-			if (keyboard)
-				J |= MappedButtons(INPUT_HW_KEYBOARD, data.hw_buttons_h[INPUT_HW_KEYBOARD]);
-			if (keyboardTurbo)
-				J |= VBA_SPEED;
-			return J;
-		}
-	}
-
+//! What the hardware in `data` holds, through its button mappings
+static uint32_t DecodeJoy(const InputPadData& data)
+{
 	// Get baseline movement (translates unified Analog Sticks to VBA directions)
-	uint32_t J = StandardMovement(pad);
+	uint32_t J = StickMovement(data) | KeyboardTurbo(data);
 
 	if (EmuSettings.turboModeEnabled && IsTurboButtonHeld(data))
-		J |= VBA_SPEED;
-	if (keyboardTurbo)
 		J |= VBA_SPEED;
 
 	// Evaluate Standard Buttons
@@ -789,6 +764,38 @@ static uint32_t DecodeJoy(unsigned short pad)
 	}
 
 	return J;
+}
+
+//! What a channel reads as in a game with Wii controls of its own
+static uint32_t DecodeWiiControls(unsigned short chan, GameInputFn gameInput)
+{
+	const InputPadData& data = controller[chan]->getPadData();
+	uint32_t J = gameInput(chan) | KeyboardTurbo(data);
+	// The handlers know nothing of the keyboard, which keeps its Button Mappings beside them
+	if (data.hw_connected[INPUT_HW_KEYBOARD])
+		J |= MappedButtons(INPUT_HW_KEYBOARD, data.hw_buttons_h[INPUT_HW_KEYBOARD]);
+	return J;
+}
+
+//! The hardware of a channel that is in `mask`, as a pad of its own: for a channel split between two players
+static InputPadData PadSubset(const InputPadData& all, uint32_t mask)
+{
+	auto larger = [](float a, float b) { return std::abs(b) > std::abs(a) ? b : a; };
+	InputPadData pad;
+	for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
+	{
+		if (!(mask & (1u << hw)) || !all.hw_connected[hw]) continue;
+		pad.hw_connected[hw] = true;
+		pad.hw_buttons_h[hw] = all.hw_buttons_h[hw];
+		pad.buttons_h |= all.hw_buttons_h[hw];
+		pad.stickX = larger(pad.stickX, all.hw_stickX[hw]);
+		pad.stickY = larger(pad.stickY, all.hw_stickY[hw]);
+		pad.hw_substickX[hw] = all.hw_substickX[hw];
+		pad.hw_substickY[hw] = all.hw_substickY[hw];
+		pad.substickX = larger(pad.substickX, all.hw_substickX[hw]);
+		pad.substickY = larger(pad.substickY, all.hw_substickY[hw]);
+	}
+	return pad;
 }
 
 //! Whether this controller has both stick clicks
@@ -884,7 +891,28 @@ bool isMenuRequested()
 	return false;
 }
 
-uint32_t GetJoy(int pad)
+//! Player 1's pointer: from the first of its channels that is pointing
+static void UpdatePointer(int places)
+{
+	bool valid = false;
+	for (int c = 0; c < PlayerSeats::COUNT && !valid; c++)
+	{
+		if (!controller[c]) continue;
+		const InputPadData& data = controller[c]->getPadData();
+		if (PlayerSeats::PlayerFor(c, false, places) != 0 && !data.hw_connected[INPUT_HW_DRC]) continue;
+
+		// A finger on the touch screen points where it is, whether it taps or drags (the menu's pointer is hidden by a drag)
+		const TouchGesture& touch = controller[c]->touch();
+		const bool touching = touch.active || touch.ended;
+		if (!touching && !data.validPointer) continue;
+		CursorX = touching ? touch.x : data.cursor_x;
+		CursorY = touching ? touch.y : data.cursor_y;
+		valid = true;
+	}
+	CursorValid = valid;
+}
+
+uint32_t GetJoy(int player)
 {
 	// request to go back to menu
 	if (isMenuRequested())
@@ -893,11 +921,61 @@ uint32_t GetJoy(int pad)
 		return 0;
 	}
 
-	const int chan = PlayerSeats::ChannelFor(pad);
-	if (chan < 0)
-		return 0;
+	// Each channel adds to the player it is: every one to player 1 in a single-player game. The GamePad is
+	// always player 1, so it is read apart from a channel 1 that is someone else
+	const int places = GameProfile_PlayersSetup().places;
+	if (player == 0)
+		UpdatePointer(places);
 
-	uint32_t J = DecodeJoy(chan);
+	// A game's own Wii controls remember things from one frame to the next, so they are read from one channel:
+	// whichever of the player's last had a button down
+	const GameInputFn gameInput = EmuSettings.wiiControls ? CurrentGameInput() : nullptr;
+	static int lastUsed[PlayerSeats::COUNT];
+	int wiiChan = -1;
+
+	uint32_t J = 0;
+	for (int c = 0; c < PlayerSeats::COUNT; c++)
+	{
+		if (!controller[c]) continue;
+		const InputPadData& data = controller[c]->getPadData();
+		bool connected = false;
+		for (uint32_t hw = 0; hw < INPUT_HW_MAX; hw++)
+			connected = connected || data.hw_connected[hw];
+		if (!connected) continue;
+
+		const bool mine = PlayerSeats::PlayerFor(c, false, places) == player;
+		const bool split = PlayerSeats::PlayerFor(c, false, places) != 0 && data.hw_connected[INPUT_HW_DRC];
+
+		if (split)
+		{
+			if (player == 0)
+				J |= DecodeJoy(PadSubset(data, 1u << INPUT_HW_DRC));
+			else if (mine)
+				J |= DecodeJoy(PadSubset(data, ~(1u << INPUT_HW_DRC)));
+		}
+		else if (mine && gameInput)
+		{
+			if (wiiChan < 0 || data.buttons_h)
+				wiiChan = c;
+			if (data.buttons_h)
+				lastUsed[player] = c;
+		}
+		else if (mine)
+		{
+			J |= DecodeJoy(data);
+		}
+	}
+
+	if (wiiChan >= 0)
+	{
+		// with nothing down, stay with the one used last
+		const int last = lastUsed[player];
+		if (!controller[wiiChan]->getPadData().buttons_h && controller[last] &&
+			PlayerSeats::PlayerFor(last, false, places) == player)
+			wiiChan = last;
+		J |= DecodeWiiControls(wiiChan, gameInput);
+	}
+
 	// don't allow up+down or left+right
 	if ((J & 48) == 48)
 		J &= ~16;
