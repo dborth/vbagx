@@ -248,10 +248,11 @@ struct Menu {
 		logoTxt(APPVERSION, 18, (PixelColor){255, 255, 255, 255}),
 		btnLogo(logoImg.getWidth(), logoImg.getHeight())
 	{
-		logoTxt.setAlignment(ALIGN_H::LEFT, ALIGN_V::TOP);
+		logoTxt.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP); // above the "gx"
+		logoTxt.setPosition(-6, 0); // the art has a margin for its glow, so end where the x does
 
 		btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-		btnLogo.setPosition(-50, 24);
+		btnLogo.setPosition(-MENU_LOGO_RIGHT, listLogoY());
 		btnLogo.setImage(&logoImg);
 		btnLogo.setImageOver(&logoImgOver);
 		btnLogo.setLabel(&logoTxt);
@@ -261,6 +262,24 @@ struct Menu {
 		mainWindow.append(&bgTopImg);
 		mainWindow.append(&bgBottomImg);
 		mainWindow.append(&btnLogo);
+	}
+
+	//!The top of the logo that centres it on a line this far down the screen. The HD art is drawn pixel for pixel
+	//!only on a multiple of 4 (9 pixels at 1080p), so there it takes the nearest one above
+	int logoTop(int centre)
+	{
+		int y = centre - logoImg.getHeight() / 2;
+		return platform->getConfig().assetScale > 1.0f ? y & ~3 : y;
+	}
+
+	//!Main menu pages: centred in the game list's header bar
+	int listLogoY() { return logoTop(MENU_LIST_BAR_TOP_H / 2); }
+
+	//!Game menu pages, from the bottom edge (ALIGN_V::BOTTOM): centred in the footer bar
+	int gameLogoOffsetY()
+	{
+		const int screenH = platform->getVideo()->getScreenHeight();
+		return logoTop(screenH - MENU_BAR_BOTTOM_H / 2) - (screenH - logoImg.getHeight());
 	}
 };
 
@@ -1361,11 +1380,11 @@ static void BuildListContext(char * text, size_t textSize, int * position, int *
 struct ListPageLayout
 {
 	//!\param logoRight How far the logo's right edge is from the screen's: where the page's content ends
-	ListPageLayout(int logoRight = MENU_GAMELIST_LOGO_RIGHT)
+	ListPageLayout(int logoRight = MENU_LOGO_RIGHT)
 	{
 		menu->bgTopImg.setBarHeight(MENU_LIST_BAR_TOP_H, true);
 		menu->bgBottomImg.setBarHeight(MENU_LIST_BAR_BOTTOM_H, true);
-		menu->btnLogo.setPosition(-logoRight, MENU_GAMELIST_LOGO_Y);
+		menu->btnLogo.setPosition(-logoRight, menu->listLogoY());
 	}
 
 	~ListPageLayout()
@@ -1373,7 +1392,7 @@ struct ListPageLayout
 		if(!menu) return;
 		menu->bgTopImg.setBarHeight(MENU_BAR_TOP_H, false);
 		menu->bgBottomImg.setBarHeight(MENU_BAR_BOTTOM_H, false);
-		menu->btnLogo.setPosition(-50, 24);
+		menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->listLogoY());
 	}
 };
 
@@ -1506,7 +1525,7 @@ static int MenuGameSelection()
 #endif
 
 	menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
-	menu->btnLogo.setPosition(-MENU_GAMELIST_LOGO_RIGHT, MENU_GAMELIST_LOGO_Y);
+	menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->listLogoY());
 	menu->mainWindow.appendWithAutoRemove(&tabs);
 	menu->mainWindow.appendWithAutoRemove(&gameBrowser);
 	menu->mainWindow.appendWithAutoRemove(&emptyFavorites);
@@ -1896,7 +1915,7 @@ static int MenuGame()
 	{
 		enterSound->play();
 		menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-		menu->btnLogo.setPosition(-50, -40);
+		menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->gameLogoOffsetY());
 		menu->bgTopImg.setEffect(EFFECT::SLIDE_TOP | EFFECT::SLIDE_IN, 35);
 		menu->bgBottomImg.setEffect(EFFECT::SLIDE_BOTTOM | EFFECT::SLIDE_IN, 35);
 		menu->btnLogo.setEffect(EFFECT::SLIDE_BOTTOM | EFFECT::SLIDE_IN, 35);
@@ -2010,7 +2029,7 @@ static int MenuGame()
 	w.append(&closeBtn);
 
 	menu->btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::BOTTOM);
-	menu->btnLogo.setPosition(-50, -40);
+	menu->btnLogo.setPosition(-MENU_LOGO_RIGHT, menu->gameLogoOffsetY());
 	menu->mainWindow.appendWithAutoRemove(&w);
 
 	// Opening from the game: Saves, the usual reason to open this menu. Coming back from one of its pages:

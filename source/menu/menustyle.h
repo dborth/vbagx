@@ -159,9 +159,8 @@
 #define MENU_CLOSE_BTN_Y			28		// a COMPACT button centred on the page title in the header bar
 
 #define MENU_GAMELIST_TABS_X	MENU_GAMELIST_X	// the tabs start where the list does
-#define MENU_GAMELIST_LOGO_RIGHT	MENU_SETTINGS_EDGE	// the logo ends where the Exit / Reset Settings button does, on this page and on the settings pages
+#define MENU_LOGO_RIGHT				(MENU_SETTINGS_EDGE - 4)	// the lettering ends about where the Exit / Reset Settings button does; the art has a margin for its glow
 #define MENU_GAMELIST_TABS_Y	27
-#define MENU_GAMELIST_LOGO_Y	20
 
 // option browser
 #define MENU_OPTIONS_W		552
