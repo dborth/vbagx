@@ -195,7 +195,6 @@ class ControllerStatus
 			screenW(platform->getVideo()->getScreenWidth()),
 			numBadges(0),
 			drcColumn(DRC_ALWAYS),
-			divider(nullptr),
 			places(2),
 			notice(false),
 			gamePad(false),
@@ -211,9 +210,6 @@ class ControllerStatus
 			swapBtn.setIcon(&arrows);
 			swapBtn.setTrigger(trig);
 			swapBtn.setAlignment(ALIGN_H::LEFT, ALIGN_V::BOTTOM);
-			divider = new GuiShape(1, DIVIDER_H);
-			divider->setPaint(GuiPaint().color(MenuRGBA(255, 255, 255, 80)));
-			divider->setAlignment(ALIGN_H::CENTRE, ALIGN_V::BOTTOM);
 
 			layout(drcColumn);
 			for(int i = 0; i < numBadges; i++)
@@ -227,7 +223,6 @@ class ControllerStatus
 		{
 			for(int i = 0; i < numBadges; i++)
 				delete badge[i];
-			delete divider;
 		}
 		ControllerStatus(const ControllerStatus&) = delete;
 		ControllerStatus& operator=(const ControllerStatus&) = delete;
@@ -244,7 +239,6 @@ class ControllerStatus
 
 		void appendTo(GuiWindow& w)
 		{
-			w.append(divider);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->appendTo(w);
 			w.append(&swapBtn);
@@ -253,7 +247,6 @@ class ControllerStatus
 		//!Applies an effect (slide in/out) to every part
 		void setEffect(int effect, int amount)
 		{
-			divider->setEffect(effect, amount);
 			for(int i = 0; i < numBadges; i++)
 				badge[i]->setEffect(effect, amount);
 			swapBtn.setEffect(effect, amount);
@@ -396,12 +389,10 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 		// Layout, in design-canvas pixels. Distances are from the bottom of the screen.
 		static const int LEFT_MARGIN = 26;		// left edge of the first column
 		static const int PITCH = 42;			// column width: the widest icons are 40
-		static const int GAP = 6;				// extra space either side of the divider
+		static const int GAP = 6;				// extra space between the left column and the players'
 		static const int ICON_BOX_H = 30;		// icons are centered in a box this tall...
 		static const int ICON_BOX_BOTTOM = 58;	// ...whose bottom edge is this high
 		static const int BATTERY_CY = 44;		// battery's vertical center
-		static const int DIVIDER_H = 64;
-		static const int DIVIDER_BOTTOM = 22;
 		static const int SWAP = 34, SWAP_CY = 73;	// the arrows button
 
 		// Battery (see BatteryGlyph)
@@ -561,8 +552,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 			// the arrows button follows the last column
 			// (2 in from the column's edge: icons seldom fill it, and Main Menu is close on a 640 wide canvas)
 			swapBtn.setPosition(x + SLOTS * pitch - 2, -(SWAP_CY - SWAP / 2));
-			divider->setVisible(drc);
-			divider->setPosition(x - GAP / 2 - screenW / 2, -DIVIDER_BOTTOM);
 			for(int i = 0; i < numBadges; i++)	// everything moved: have apply() redo it all
 				badge[i]->key = -1;
 		}
@@ -658,7 +647,6 @@ enum Kind { NONE, GAMEPAD, WIIMOTE, NUNCHUK, CLASSIC, PRO, GAMECUBE, SWITCH_PRO,
 		int numBadges;
 		bool drcColumn;				// whether the GamePad column is laid out
 		Badge * badge[SLOTS + 1];	// the GamePad first, then players 1 to 4
-		GuiShape * divider;
 		int places;
 		bool notice, gamePad;
 		GuiButton swapBtn;
