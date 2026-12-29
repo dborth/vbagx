@@ -2069,7 +2069,7 @@ const GameIdOverride gameIdTable[GAME_ID_COUNT] = {
     { "FZLE", 8 }, // Classic NES Series - Legend of Zelda (USA, Europe)
     { "HGRS", 15 }, // Higurashi no Nakukoroni (Japan)
     { "KHPJ", 9 }, // Koro Koro Puzzle - Happy Panechu! (Japan)
-    { "KYGE", 3 }, // Yoshi - Topsy-Turvy (USA)
+    { "KYGE", 9 }, // Yoshi - Topsy-Turvy (USA)
     { "KYGJ", 9 }, // Yoshi no Banyuuinryoku (Japan)
     { "KYGP", 9 }, // Yoshi's Universal Gravitation (Europe)(En,Fr,De,Es,It)
     { "MAKO", 1 }, // Hoshi no Kirby - Kagami no Daimeikyuu (Japan) (Demo) (Kiosk, GameCube)
