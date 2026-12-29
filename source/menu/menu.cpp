@@ -248,8 +248,8 @@ struct Menu {
 		logoTxt(APPVERSION, 18, (PixelColor){255, 255, 255, 255}),
 		btnLogo(logoImg.getWidth(), logoImg.getHeight())
 	{
-		logoTxt.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP); // above the "gx"
-		logoTxt.setPosition(-6, 0); // the art has a margin for its glow, so end where the x does
+		logoTxt.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP); // just above the art's last letters, ending where they do
+		logoTxt.setPosition(1 - MENU_LOGO_INSET, platform->getConfig().assetScale > 1.0f ? MENU_VERSION_Y_HD : MENU_VERSION_Y_SD);
 
 		btnLogo.setAlignment(ALIGN_H::RIGHT, ALIGN_V::TOP);
 		btnLogo.setPosition(-MENU_LOGO_RIGHT, listLogoY());
@@ -264,23 +264,15 @@ struct Menu {
 		mainWindow.append(&btnLogo);
 	}
 
-	//!The top of the logo that centres it on a line this far down the screen. The HD art is drawn pixel for pixel
-	//!only on a multiple of 4 (9 pixels at 1080p), so there it takes the nearest one above
-	int logoTop(int centre)
-	{
-		int y = centre - logoImg.getHeight() / 2;
-		return platform->getConfig().assetScale > 1.0f ? y & ~3 : y;
-	}
+	// The logo's art ends MENU_LOGO_INSET inside its image, in both sets: it is placed so that the art ends level
+	// with what shares its line. In HD the top has to stay a multiple of 4 (9 pixels at 1080p) to be drawn pixel
+	// for pixel, which the image heights and these two lines do.
 
-	//!Main menu pages: centred in the game list's header bar
-	int listLogoY() { return logoTop(MENU_LIST_BAR_TOP_H / 2); }
+	//!Main menu pages: level with the bottom of the game list's Browse / Favorites / Recent bar
+	int listLogoY() { return MENU_GAMELIST_TABS_Y + MODE_TABS_H + MENU_LOGO_INSET - logoImg.getHeight(); }
 
-	//!Game menu pages, from the bottom edge (ALIGN_V::BOTTOM): centred in the footer bar
-	int gameLogoOffsetY()
-	{
-		const int screenH = platform->getVideo()->getScreenHeight();
-		return logoTop(screenH - MENU_BAR_BOTTOM_H / 2) - (screenH - logoImg.getHeight());
-	}
+	//!Game menu pages, from the bottom edge (ALIGN_V::BOTTOM): level with the bottom of the Main Menu button's face
+	int gameLogoOffsetY() { return MENU_SETTINGS_BTN_Y - MENU_BTN_OUTLINE + MENU_LOGO_INSET; }
 };
 
 void ProgressOverlayState::update() {
