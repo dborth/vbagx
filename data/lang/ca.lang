@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "Correcció 16:9"
+msgid "TV Shape"
+msgstr "Format del televisor"
 
 msgid "Additional coding"
 msgstr "Programació addic."
@@ -34,8 +34,8 @@ msgstr "Teclat + ratolí"
 msgid "Left Stick Pointer"
 msgstr "Punter amb palanca esq."
 
-msgid "Maintain Aspect Ratio"
-msgstr "Conservar proporcions"
+msgid "Original"
+msgstr "Original"
 
 msgid "Auto"
 msgstr "Auto"
@@ -541,8 +541,8 @@ msgstr ""
 msgid "Artwork Folder"
 msgstr "Carpeta d'il·lustracions"
 
-msgid "Aspect Ratio Correction"
-msgstr "Correcció de la relació d'aspecte"
+msgid "Aspect Ratio"
+msgstr "Relació d'aspecte"
 
 msgid "Auto Snapshot"
 msgstr "Captura automàtica"
@@ -694,14 +694,14 @@ msgstr "D'un fitxer .png"
 msgid "From game (SGB only)"
 msgstr "Del joc (només SGB)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB proporció de píxel fixa"
+msgid "GB Pixel Perfect"
+msgstr "GB Píxel perfecte"
 
 msgid "GB Screen Zoom"
 msgstr "Zoom de pantalla GB"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA proporció de píxel fixa"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Píxel perfecte"
 
 msgid "GBA Frameskip"
 msgstr ""

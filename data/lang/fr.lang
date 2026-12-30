@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "Correction 16:9"
+msgid "TV Shape"
+msgstr "Format du téléviseur"
 
 msgid "Are you sure that you want to reset your mappings?"
 msgstr "Êtes-vous sûr de vouloir réinitialiser les touches ?"
@@ -37,8 +37,8 @@ msgstr "Clavier + souris"
 msgid "Left Stick Pointer"
 msgstr "Pointeur au stick gauche"
 
-msgid "Maintain Aspect Ratio"
-msgstr "Conserver les proportions"
+msgid "Original"
+msgstr "Original"
 
 msgid "Auto Detect"
 msgstr "Détection auto"
@@ -529,8 +529,8 @@ msgstr "Programmation supplémentaire"
 msgid "All 99 snapshot slots are in use. Delete one to make room."
 msgstr "Les 99 emplacements de sauvegarde d'état sont utilisés. Supprimez-en un pour faire de la place."
 
-msgid "Aspect Ratio Correction"
-msgstr "Correction du format d'image"
+msgid "Aspect Ratio"
+msgstr "Format d'image"
 
 msgid "Auto"
 msgstr "Auto"
@@ -646,14 +646,14 @@ msgstr "Depuis un fichier .png"
 msgid "From game (SGB only)"
 msgstr "Depuis le jeu (SGB uniquement)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB ratio de pixels fixe"
+msgid "GB Pixel Perfect"
+msgstr "GB Pixel parfait"
 
 msgid "GB Screen Zoom"
 msgstr "Zoom écran GB"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA ratio de pixels fixe"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Pixel parfait"
 
 msgid "GBA Frameskip"
 msgstr ""

@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "16:9 보정"
+msgid "TV Shape"
+msgstr "TV 화면비"
 
 msgid "Default (Right Stick / Joy-Con Stick Click)"
 msgstr "기본 (오른쪽 스틱 / Joy-Con 스틱 클릭)"
@@ -541,14 +541,14 @@ msgstr "(SGB 전용) 게임에서"
 msgid "Game Settings - Emulation"
 msgstr "게임 설정 - 에뮬레이션"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB 수정 픽셀 비율"
+msgid "GB Pixel Perfect"
+msgstr "GB 픽셀 퍼펙트"
 
 msgid "GB Screen Zoom"
 msgstr "GB 화면 확대/축소"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA 수정 픽셀 비율"
+msgid "GBA Pixel Perfect"
+msgstr "GBA 픽셀 퍼펙트"
 
 msgid "GBA Frameskip"
 msgstr "GBA 프레임스킵"
@@ -562,8 +562,8 @@ msgstr "녹색 화면"
 msgid "Hardware (GB/GBC)"
 msgstr "하드웨어 (GB/GBC)"
 
-msgid "Maintain Aspect Ratio"
-msgstr "화면비 유지"
+msgid "Original"
+msgstr "원본"
 
 msgid "Main developer"
 msgstr "주 개발자"
@@ -664,8 +664,8 @@ msgstr "비주얼보이 어드밴스"
 msgid "Output Mode"
 msgstr "출력 모드"
 
-msgid "Aspect Ratio Correction"
-msgstr "화면비 보정"
+msgid "Aspect Ratio"
+msgstr "화면비"
 
 msgid "Hardware Softening"
 msgstr "하드웨어 연성"

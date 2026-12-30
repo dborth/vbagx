@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "16:9 Düzeltmesi"
+msgid "TV Shape"
+msgstr "TV Biçimi"
 
 msgid "Additional coding"
 msgstr "İlave kod"
@@ -34,8 +34,8 @@ msgstr "Klavye + Fare"
 msgid "Left Stick Pointer"
 msgstr "Sol Çubukla İmleç"
 
-msgid "Maintain Aspect Ratio"
-msgstr "En-Boy Oranını Koru"
+msgid "Original"
+msgstr "Orijinal"
 
 msgid "Auto"
 msgstr "Otomatik"
@@ -562,8 +562,8 @@ msgstr "Görseller"
 msgid "Artwork Folder"
 msgstr "Görsel Dizini"
 
-msgid "Aspect Ratio Correction"
-msgstr "En-Boy Oranı Düzeltmesi"
+msgid "Aspect Ratio"
+msgstr "En-Boy Oranı"
 
 msgid "Auto Snapshot"
 msgstr "Otomatik Enstantane"
@@ -709,14 +709,14 @@ msgstr ".png dosyasından"
 msgid "From game (SGB only)"
 msgstr "Oyundan (yalnızca SGB)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB Sabit Piksel Oranı"
+msgid "GB Pixel Perfect"
+msgstr "GB Piksel Mükemmel"
 
 msgid "GB Screen Zoom"
 msgstr "GB Ekran Yakınlaştırması"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA Sabit Piksel Oranı"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Piksel Mükemmel"
 
 msgid "GBA Frameskip"
 msgstr ""

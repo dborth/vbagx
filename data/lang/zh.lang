@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "16:9 校正"
+msgid "TV Shape"
+msgstr "电视比例"
 
 msgid "Additional coding"
 msgstr "额外的编码"
@@ -217,8 +217,8 @@ msgstr "游戏设定 - 视频"
 msgid "GameCube Controller"
 msgstr "GameCube 控制器"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA 固定像素比例"
+msgid "GBA Pixel Perfect"
+msgstr "GBA 完美像素"
 
 msgid "GBA Frameskip"
 msgstr "GBA 跳帧"
@@ -304,8 +304,8 @@ msgstr "主要开发人员"
 msgid "Main Menu"
 msgstr "主菜单"
 
-msgid "Maintain Aspect Ratio"
-msgstr "保持宽高比例"
+msgid "Original"
+msgstr "原始"
 
 msgid "Match GC Controls"
 msgstr "匹配 GC 控制器"
@@ -658,8 +658,8 @@ msgstr "全部 99 个快照位置均已占用。请删除一个以腾出空间�
 msgid "Archive contains too many files."
 msgstr "压缩文件中的文件过多。"
 
-msgid "Aspect Ratio Correction"
-msgstr "宽高比例校正"
+msgid "Aspect Ratio"
+msgstr "宽高比例"
 
 msgid "Auto Snapshot"
 msgstr "自动快照"
@@ -781,8 +781,8 @@ msgstr "来自 .png 文件"
 msgid "From game (SGB only)"
 msgstr "来自游戏（仅限 SGB）"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB 固定像素比例"
+msgid "GB Pixel Perfect"
+msgstr "GB 完美像素"
 
 msgid "GB Screen Zoom"
 msgstr "GB 画面缩放"

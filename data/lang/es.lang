@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "Corrección 16:9"
+msgid "TV Shape"
+msgstr "Formato del televisor"
 
 msgid "Default (Right Stick / Joy-Con Stick Click)"
 msgstr "Predeterminado (palanca derecha / clic Joy-Con)"
@@ -523,14 +523,14 @@ msgstr "Desde el juego (solo SGB)"
 msgid "Game Settings - Emulation"
 msgstr "Configuración - Emulación"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB Proporción de píxeles"
+msgid "GB Pixel Perfect"
+msgstr "GB Píxel perfecto"
 
 msgid "GB Screen Zoom"
 msgstr "GB Zoom de Pantalla"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA Proporción de píxeles"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Píxel perfecto"
 
 msgid "GBA Frameskip"
 msgstr "GBA Salto de cuadros"
@@ -544,7 +544,7 @@ msgstr "Pantalla verde"
 msgid "Hardware (GB/GBC)"
 msgstr "Hardware (GB/GBC)"
 
-msgid "Maintain Aspect Ratio"
+msgid "Original"
 msgstr "Original"
 
 msgid "Main developer"
@@ -619,8 +619,8 @@ msgstr "Real"
 msgid "All 99 snapshot slots are in use. Delete one to make room."
 msgstr "Los 99 espacios de instantáneas están ocupados. Elimine uno para hacer sitio."
 
-msgid "Aspect Ratio Correction"
-msgstr "Corrección de relación de aspecto"
+msgid "Aspect Ratio"
+msgstr "Relación de aspecto"
 
 msgid "Auto Snapshot"
 msgstr "Instantánea automática"

@@ -3972,7 +3972,12 @@ static int MenuSettingsVideo()
 #else
 	options.name[i++][0] = 0; // Output Mode is GameCube / Wii only
 #endif
-	sprintf(options.name[i++], "Aspect Ratio Correction");
+	sprintf(options.name[i++], "Aspect Ratio");
+#ifdef HW_DOL
+	sprintf(options.name[i++], "TV Shape");
+#else
+	options.name[i++][0] = 0; // TV Shape is GameCube only
+#endif
 	sprintf(options.name[i++], "Bilinear Filtering");
 #if defined(HW_RVL) || defined(HW_DOL)
 	sprintf(options.name[i++], "Hardware Softening");
@@ -3988,10 +3993,10 @@ static int MenuSettingsVideo()
 
 	if(IsGBAGame()) {
 		sprintf(options.name[i++], "GBA Screen Zoom");
-		sprintf(options.name[i++], "GBA Fixed Pixel Ratio");
+		sprintf(options.name[i++], "GBA Pixel Perfect");
 	} else {
 		sprintf(options.name[i++], "GB Screen Zoom");
-		sprintf(options.name[i++], "GB Fixed Pixel Ratio");
+		sprintf(options.name[i++], "GB Pixel Perfect");
 	}
 	sprintf(options.name[i++], "Screen Position");
 
@@ -4035,37 +4040,38 @@ static int MenuSettingsVideo()
 				break;
 
 			case 1:
-				StepSetting(EmuSettings.videoAspectRatioCorrection, dir, SCALING_LENGTH);
-				// disable Widescreen correction on Wii, Wii U and Switch - determined automatically
-				#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-				if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
-					StepSetting(EmuSettings.videoAspectRatioCorrection, dir, SCALING_LENGTH);
-				#endif
+				StepSetting(EmuSettings.videoAspectRatioCorrection, dir, SCALING_WIDESCREEN_CORRECTION);
 				break;
 
+#ifdef HW_DOL
 			case 2:
+				StepSetting(EmuSettings.tvShape, dir, TV_SHAPE_LENGTH);
+				break;
+#endif
+
+			case 3:
 				EmuSettings.videoBilinearFilter = !EmuSettings.videoBilinearFilter;
 				break;
 
-			case 3:
+			case 4:
 				StepSetting(EmuSettings.videoHardwareSoften, dir, VIDEO_HW_SOFTEN_LENGTH);
 				break;
 
 #if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-			case 4:
+			case 5:
 				StepSetting(EmuSettings.videoUpscalingFilter, dir, NUM_UPSCALE_FILTERS);
 				break;
 #endif
 
-			case 5:
+			case 6:
 				EmuSettings.videoScanlines = !EmuSettings.videoScanlines;
 				break;
 
-			case 6:
+			case 7:
 				if(!step) ScreenZoomWindow();
 				break;
 
-			case 7:
+			case 8:
 				if(IsGBAGame()) {
 					StepSetting(EmuSettings.gbaFixed, dir, 4);
 				} else {
@@ -4073,7 +4079,7 @@ static int MenuSettingsVideo()
 				}
 				break;
 
-			case 8:
+			case 9:
 				if(!step) ScreenPositionWindow();
 				break;
 		}
@@ -4101,44 +4107,45 @@ static int MenuSettingsVideo()
 			}
 
 			if (EmuSettings.videoAspectRatioCorrection == SCALING_MAINTAIN_ASPECT)
-				sprintf (options.value[1], "Maintain Aspect Ratio");
+				sprintf (options.value[1], "Original");
 			else if (EmuSettings.videoAspectRatioCorrection == SCALING_PARTIAL_STRETCH)
 				sprintf (options.value[1], "Partial Stretch");
 			else if (EmuSettings.videoAspectRatioCorrection == SCALING_STRETCH_TO_FIT)
 				sprintf (options.value[1], "Stretch to Fit");
-			else if (EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
-				sprintf (options.value[1], "16:9 Correction");
 
+#ifdef HW_DOL
+			sprintf (options.value[2], "%s", EmuSettings.tvShape == TV_SHAPE_16_9 ? "16:9" : "4:3");
+#endif
 #if defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
 			if (EmuSettings.videoUpscalingFilter == UPSCALE_SHARP_BILINEAR)
-				sprintf (options.value[2], "N/A"); // Sharp Bilinear does its own filtering
+				sprintf (options.value[3], "N/A"); // Sharp Bilinear does its own filtering
 			else
 #endif
-			sprintf (options.value[2], "%s", EmuSettings.videoBilinearFilter ? "On" : "Off");
+			sprintf (options.value[3], "%s", EmuSettings.videoBilinearFilter ? "On" : "Off");
 
 			switch(EmuSettings.videoHardwareSoften)
 			{
 				case VIDEO_HW_SOFTEN_OFF:
-					sprintf (options.value[3], "Off"); break;
+					sprintf (options.value[4], "Off"); break;
 				case VIDEO_HW_SOFTEN_AUTO:
-					sprintf (options.value[3], "Auto"); break;
+					sprintf (options.value[4], "Auto"); break;
 				case VIDEO_HW_SOFTEN_SHARP:
-					sprintf (options.value[3], "Sharp"); break;
+					sprintf (options.value[4], "Sharp"); break;
 				case VIDEO_HW_SOFTEN_SOFT:
-					sprintf (options.value[3], "Soft"); break;
+					sprintf (options.value[4], "Soft"); break;
 			}
 
 #if defined(HW_RVL) || defined(HW_DOL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-			sprintf (options.value[4], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
+			sprintf (options.value[5], "%s", GetUpscaleFilterName(EmuSettings.videoUpscalingFilter));
 #endif
-			sprintf (options.value[5], "%s", EmuSettings.videoScanlines ? "On" : "Off");
+			sprintf (options.value[6], "%s", EmuSettings.videoScanlines ? "On" : "Off");
 
 			int fixed;
 			if(IsGBAGame()) {
-				sprintf (options.value[6], "%.2f%%, %.2f%%", EmuSettings.gbaZoomHor*100, EmuSettings.gbaZoomVert*100);
+				sprintf (options.value[7], "%.2f%%, %.2f%%", EmuSettings.gbaZoomHor*100, EmuSettings.gbaZoomVert*100);
 				fixed = EmuSettings.gbaFixed;
 			} else {
-				sprintf (options.value[6], "%.2f%%, %.2f%%", EmuSettings.gbZoomHor*100, EmuSettings.gbZoomVert*100);
+				sprintf (options.value[7], "%.2f%%, %.2f%%", EmuSettings.gbZoomHor*100, EmuSettings.gbZoomVert*100);
 				fixed = EmuSettings.gbFixed;
 			}
 
@@ -4146,12 +4153,12 @@ static int MenuSettingsVideo()
 				int w = fixed / 10;
 				int ratio = fixed % 10;
 				const char* widescreen = w ? "(16:9 Correction)" : "";
-				sprintf (options.value[7], "%dx %s", ratio, widescreen);
+				sprintf (options.value[8], "%dx %s", ratio, widescreen);
 			} else {
-				sprintf (options.value[7], "Disabled");
+				sprintf (options.value[8], "Off");
 			}
 
-			sprintf (options.value[8], "%d, %d", EmuSettings.videoXshift, EmuSettings.videoYshift);
+			sprintf (options.value[9], "%d, %d", EmuSettings.videoXshift, EmuSettings.videoYshift);
 
 			optionBrowser.triggerUpdate();
 		}

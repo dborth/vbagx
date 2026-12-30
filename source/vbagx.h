@@ -109,11 +109,18 @@ enum {
 	VIDEOMODE_LENGTH
 };
 
+// The shape of the TV, which only a GameCube has to be told
+enum {
+	TV_SHAPE_4_3 = 0,
+	TV_SHAPE_16_9,
+	TV_SHAPE_LENGTH
+};
+
 enum {
 	SCALING_MAINTAIN_ASPECT = 0,
 	SCALING_PARTIAL_STRETCH,
 	SCALING_STRETCH_TO_FIT,
-	SCALING_WIDESCREEN_CORRECTION,
+	SCALING_WIDESCREEN_CORRECTION, // only read from older settings: now TV Shape
 	SCALING_LENGTH
 };
 
@@ -206,6 +213,7 @@ struct SEmuSettings
 
 	int		videoMode;
 	int		videoAspectRatioCorrection;
+	int		tvShape; // GameCube only
 	bool	videoBilinearFilter;
 	int		videoHardwareSoften;
 	bool	videoScanlines;

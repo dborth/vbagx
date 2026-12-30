@@ -218,7 +218,8 @@ preparePrefsData ()
 	createXMLSection("Video", "Video Settings");
 
 	createXMLSetting("videoMode", "Output Mode", toStr(EmuSettings.videoMode));
-	createXMLSetting("videoAspectRatioCorrection", "Aspect Ratio Correction", toStr(EmuSettings.videoAspectRatioCorrection));
+	createXMLSetting("videoAspectRatioCorrection", "Aspect Ratio", toStr(EmuSettings.videoAspectRatioCorrection));
+	createXMLSetting("tvShape", "TV Shape", toStr(EmuSettings.tvShape));
 	createXMLSetting("videoBilinearFilter", "Bilinear Filtering", BtoStr(EmuSettings.videoBilinearFilter));
 	createXMLSetting("videoHardwareSoften", "Hardware Soften", toStr(EmuSettings.videoHardwareSoften));
 	createXMLSetting("videoScanlines", "Scanlines", BtoStr(EmuSettings.videoScanlines));
@@ -227,8 +228,8 @@ preparePrefsData ()
 	createXMLSetting("gbaZoomVert", "GBA Vertical Zoom Level", FtoStr(EmuSettings.gbaZoomVert));
 	createXMLSetting("gbZoomHor", "GB Horizontal Zoom Level", FtoStr(EmuSettings.gbZoomHor));
 	createXMLSetting("gbZoomVert", "GB Vertical Zoom Level", FtoStr(EmuSettings.gbZoomVert));
-	createXMLSetting("gbFixed", "GB Fixed Pixel Ratio", toStr(EmuSettings.gbFixed));
-	createXMLSetting("gbaFixed", "GBA Fixed Pixel Ratio", toStr(EmuSettings.gbaFixed));
+	createXMLSetting("gbFixed", "GB Pixel Perfect", toStr(EmuSettings.gbFixed));
+	createXMLSetting("gbaFixed", "GBA Pixel Perfect", toStr(EmuSettings.gbaFixed));
 	createXMLSetting("videoXshift", "Horizontal Video Shift", toStr(EmuSettings.videoXshift));
 	createXMLSetting("videoYshift", "Vertical Video Shift", toStr(EmuSettings.videoYshift));
 
@@ -554,6 +555,7 @@ static bool decodePrefsData ()
 
 	loadXMLSetting(&EmuSettings.videoMode, "videoMode");
 	loadXMLSetting(&EmuSettings.videoAspectRatioCorrection, "videoAspectRatioCorrection");
+	loadXMLSetting(&EmuSettings.tvShape, "tvShape");
 	loadXMLSetting(&EmuSettings.videoBilinearFilter, "videoBilinearFilter");
 	loadXMLSetting(&EmuSettings.videoHardwareSoften, "videoHardwareSoften");
 	loadXMLSetting(&EmuSettings.videoUpscalingFilter, "videoUpscalingFilter");
@@ -714,11 +716,16 @@ void FixInvalidSettings()
 #endif
 	if(!(EmuSettings.videoAspectRatioCorrection >= SCALING_MAINTAIN_ASPECT && EmuSettings.videoAspectRatioCorrection < SCALING_LENGTH))
 		EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
-#if defined(HW_RVL) || defined(__WIIU__) || defined(__SWITCH__) || defined(__linux__)
-	// 16:9 Correction is GameCube-only; elsewhere the screen's aspect ratio is detected (the Switch's is always 16:9)
+	if(!(EmuSettings.tvShape >= TV_SHAPE_4_3 && EmuSettings.tvShape < TV_SHAPE_LENGTH))
+		EmuSettings.tvShape = TV_SHAPE_4_3;
+	// Older settings files chose a widescreen GameCube TV as an aspect ratio
 	if(EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
+	{
 		EmuSettings.videoAspectRatioCorrection = SCALING_MAINTAIN_ASPECT;
+#ifdef HW_DOL
+		EmuSettings.tvShape = TV_SHAPE_16_9;
 #endif
+	}
 	if(!(EmuSettings.videoMode >= VIDEOMODE_AUTO && EmuSettings.videoMode < VIDEOMODE_LENGTH))
 		EmuSettings.videoMode = VIDEOMODE_AUTO;
 	if(!(EmuSettings.gamepadMenuToggle >= GAMEPAD_MENU_TOGGLE_DEFAULT && EmuSettings.gamepadMenuToggle < GAMEPAD_MENU_TOGGLE_LENGTH))
@@ -833,6 +840,7 @@ void DefaultSettings()
 	EmuSettings.videoUpscalingFilter = 0;
 #endif
 	EmuSettings.videoAspectRatioCorrection = SCALING_PARTIAL_STRETCH;
+	EmuSettings.tvShape = TV_SHAPE_4_3;
 	EmuSettings.wiiControls = false; // Match Wii Game
 
 	EmuSettings.videoXshift = 0; // horizontal video shift

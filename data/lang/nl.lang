@@ -31,8 +31,8 @@ msgstr "Toetsenbord + muis"
 msgid "Left Stick Pointer"
 msgstr "Aanwijzer linkerstick"
 
-msgid "Maintain Aspect Ratio"
-msgstr "Behoud Beeldverhouding"
+msgid "Original"
+msgstr "Origineel"
 
 msgid "Auto"
 msgstr "Auto"
@@ -484,8 +484,8 @@ msgstr "%s doet niets"
 msgid "%s will do nothing."
 msgstr "%s doet niets."
 
-msgid "16:9 Correction"
-msgstr "16:9-correctie"
+msgid "TV Shape"
+msgstr "Tv-formaat"
 
 msgid "2xBR"
 msgstr ""
@@ -532,8 +532,8 @@ msgstr "Artwork"
 msgid "Artwork Folder"
 msgstr "Artwork-map"
 
-msgid "Aspect Ratio Correction"
-msgstr "Correctie beeldverhouding"
+msgid "Aspect Ratio"
+msgstr "Beeldverhouding"
 
 msgid "Auto Snapshot"
 msgstr "Auto-snapshot"
@@ -685,14 +685,14 @@ msgstr "Uit .png-bestand"
 msgid "From game (SGB only)"
 msgstr "Uit het spel (alleen SGB)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB vaste pixelverhouding"
+msgid "GB Pixel Perfect"
+msgstr "GB Pixelperfect"
 
 msgid "GB Screen Zoom"
 msgstr "GB Scherm Zoomen"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA vaste pixelverhouding"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Pixelperfect"
 
 msgid "GBA Frameskip"
 msgstr ""

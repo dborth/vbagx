@@ -92,7 +92,7 @@ Every push builds automatically. Grab the latest continuous-integration build:
 - IPS/UPS patch support
 - Fully customizable, per-controller button mappings, including "Match Wii Controls" per game
 - SD, USB, DVD, and SMB network share support (the native Wii U build supports FAT32/exFAT/NTFS USB via Mocha, and the Switch build up to three USB drives), plus ZIP/7z archive loading
-- Turbo Mode, screen zoom, widescreen, unfiltered and 240p video options, fixed pixel ratio (1x/2x/3x)
+- Turbo Mode, screen zoom, widescreen, unfiltered and 240p video options, pixel perfect scaling (1x/2x/3x)
 - Upscaling filters — hq2x, Scale2x, 2xBR, DDT on GameCube/Wii; ScaleFX and Sharp Bilinear on Wii U and Switch — plus scanlines
 - Native loading/saving of ROMs and Cartridge Saves from Goomba (a GB emulator for GBA)
 - Super Game Boy border support, loaded from the game itself or from custom `.png` files
@@ -434,13 +434,14 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 | Setting | Options |
 |---|---|
 | **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
-| **Aspect Ratio Correction** | Maintain Aspect Ratio, Partial Stretch, Stretch to Fit, 16:9 Correction (GameCube only; automatic on Wii, Wii U, Switch and Linux) |
+| **Aspect Ratio** | **Original** keeps the handheld’s square pixels, **Partial Stretch**, **Stretch to Fit** |
+| **TV Shape** *(GameCube only)* | 4:3 or 16:9. Tells the emulator which TV it is drawing on; the Wii, Wii U, Switch and Linux detect it |
 | **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U, Switch or Linux upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
 | **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U, Switch and Linux: None, ScaleFX, Sharp Bilinear |
 | **Scanline Overlay** | On/Off |
 | **GBA / GB Screen Zoom** | Horizontal and vertical zoom, kept separately for GBA and GB/GBC |
-| **GBA / GB Fixed Pixel Ratio** | Disabled, 1x, 2x, or 3x — overrides zoom and aspect ratio for a crisp integer-scaled image |
+| **GBA / GB Pixel Perfect** | Off, 1x, 2x, or 3x — overrides zoom and aspect ratio for a crisp integer-scaled image |
 | **Screen Position** | Nudge the output if it isn't centered on your display |
 
 ### Emulation

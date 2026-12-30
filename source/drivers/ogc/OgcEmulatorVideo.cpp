@@ -24,6 +24,37 @@
 
 #include "fps_font_png.h"
 
+/****************************************************************************
+ * IsWideTV
+ *
+ * The Wii has a system setting for the TV's shape; a GameCube has to be told
+ ***************************************************************************/
+static bool IsWideTV()
+{
+#ifdef HW_RVL
+	return CONF_GetAspectRatio() == CONF_ASPECT_16_9;
+#else
+	return EmuSettings.tvShape == TV_SHAPE_16_9;
+#endif
+}
+
+/****************************************************************************
+ * DisplayPixelAspect
+ *
+ * How wide one horizontal drawing unit is, relative to the height of one
+ * vertical unit, as the TV shows them. VI resamples the frame buffer to
+ * viWidth samples, and those are not square: a 4:3 picture is about 704 of
+ * them on a 480-line signal (702 on a 576-line one). TVs and video adapters
+ * vary, so this is close rather than exact.
+ ***************************************************************************/
+static float DisplayPixelAspect(const GXRModeObj *mode, float unitsW, float unitsH)
+{
+	const float sampleAspect = (mode->viTVMode >> 2) == VI_PAL ? 59.0f / 54.0f : 10.0f / 11.0f;
+	const float frameLines = mode->viHeight < 300 ? mode->viHeight * 2.0f : (float)mode->viHeight;
+	const float aspect = (mode->viWidth / unitsW) * sampleAspect / (frameLines / unitsH);
+	return IsWideTV() ? aspect * 4.0f / 3.0f : aspect;
+}
+
 /*** GX ***/
 // FPS - 256x20 RGBA8 texture
 #define FPS_FONT_TEX_WIDTH  256
@@ -478,7 +509,6 @@ void OgcEmulatorVideo::recalculateScaling()
 	int xscale;
 	int yscale;
 
-	float TvAspectRatio;
 	float GameboyAspectRatio;
 	float MaxStretchRatio = 1.6f;
 
@@ -489,35 +519,27 @@ void OgcEmulatorVideo::recalculateScaling()
 	else
 		MaxStretchRatio = 1.0f;
 
-	#ifdef HW_RVL
-	if (CONF_GetAspectRatio() == CONF_ASPECT_16_9)
-		TvAspectRatio = 16.0f/9.0f;
-	else
-		TvAspectRatio = 4.0f/3.0f;
-	#else
-	if (EmuSettings.videoAspectRatioCorrection == SCALING_WIDESCREEN_CORRECTION)
-		TvAspectRatio = 16.0f/9.0f;
-	else
-		TvAspectRatio = 4.0f/3.0f;
-	#endif
+	// The projection is 640 x 480 units across the whole frame buffer (see resetVideo)
+	const float pixelAspect = DisplayPixelAspect(videoDriver->getVideoMode(), 640, 480);
+	const float areaAspectRatio = (640.0f / 480.0f) * pixelAspect; // the frame buffer's shape on the TV
 
 	GameboyAspectRatio = ((vwidth * 1.0) / vheight);
 
-	if (TvAspectRatio>GameboyAspectRatio)
+	if (areaAspectRatio>GameboyAspectRatio)
 	{
 		yscale = 240; // half of TV resolution 640x480
-		float StretchRatio = TvAspectRatio/GameboyAspectRatio;
+		float StretchRatio = areaAspectRatio/GameboyAspectRatio;
 		if (StretchRatio > MaxStretchRatio)
 			StretchRatio = MaxStretchRatio;
-		xscale = 240.0f*GameboyAspectRatio*StretchRatio * ((4.0f/3.0f)/TvAspectRatio);
+		xscale = 240.0f*GameboyAspectRatio*StretchRatio / pixelAspect;
 	}
 	else
 	{
 		xscale = 320; // half of TV resolution 640x480
-		float StretchRatio = GameboyAspectRatio/TvAspectRatio;
+		float StretchRatio = GameboyAspectRatio/areaAspectRatio;
 		if (StretchRatio > MaxStretchRatio)
 			StretchRatio = MaxStretchRatio;
-		yscale = 320.0f/GameboyAspectRatio*StretchRatio / ((4.0f/3.0f)/TvAspectRatio);
+		yscale = 320.0f*pixelAspect/GameboyAspectRatio*StretchRatio;
 	}
 
 	// change zoom

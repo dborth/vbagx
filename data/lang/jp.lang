@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "16:9補正"
+msgid "TV Shape"
+msgstr "テレビの形"
 
 msgid "Additional coding"
 msgstr "追加コーディング"
@@ -34,8 +34,8 @@ msgstr "キーボード + マウス"
 msgid "Left Stick Pointer"
 msgstr "左スティックでポインター操作"
 
-msgid "Maintain Aspect Ratio"
-msgstr "アスペクト比を維持"
+msgid "Original"
+msgstr "オリジナル"
 
 msgid "Auto"
 msgstr "自動"
@@ -562,8 +562,8 @@ msgstr "アートワーク"
 msgid "Artwork Folder"
 msgstr "アートワークフォルダ"
 
-msgid "Aspect Ratio Correction"
-msgstr "アスペクト比補正"
+msgid "Aspect Ratio"
+msgstr "アスペクト比"
 
 msgid "Auto Snapshot"
 msgstr "自動中断データ"
@@ -709,14 +709,14 @@ msgstr ".pngファイルから"
 msgid "From game (SGB only)"
 msgstr "ゲームから (SGBのみ)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GBピクセル比固定"
+msgid "GB Pixel Perfect"
+msgstr "GB ピクセルパーフェクト"
 
 msgid "GB Screen Zoom"
 msgstr "GB画面を拡大"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBAピクセル比固定"
+msgid "GBA Pixel Perfect"
+msgstr "GBA ピクセルパーフェクト"
 
 msgid "GBA Frameskip"
 msgstr "GBAフレームスキップ"

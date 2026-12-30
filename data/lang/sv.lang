@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "Korrigering för 16:9"
+msgid "TV Shape"
+msgstr "TV-format"
 
 msgid "Are you sure that you want to reset your mappings?"
 msgstr "Är du säker på att du vill återställa dina styrenhetsmappningar?"
@@ -37,8 +37,8 @@ msgstr "Tangentbord + mus"
 msgid "Left Stick Pointer"
 msgstr "Pekare med vänster spak"
 
-msgid "Maintain Aspect Ratio"
-msgstr "Behåll bildformat"
+msgid "Original"
+msgstr "Original"
 
 msgid "Auto Detect"
 msgstr "Autoavkänning"
@@ -544,8 +544,8 @@ msgstr "Alla 99 platser för ögonblicksbilder är upptagna. Radera en för att 
 msgid "Archive contains too many files."
 msgstr "Arkivet innehåller för många filer."
 
-msgid "Aspect Ratio Correction"
-msgstr "Korrigering av bildformat"
+msgid "Aspect Ratio"
+msgstr "Bildformat"
 
 msgid "Auto"
 msgstr "Auto"
@@ -688,14 +688,14 @@ msgstr "Från .png-fil"
 msgid "From game (SGB only)"
 msgstr "Från spelet (endast SGB)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB fast pixelförhållande"
+msgid "GB Pixel Perfect"
+msgstr "GB Pixelperfekt"
 
 msgid "GB Screen Zoom"
 msgstr "GB-skärmzoom"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA fast pixelförhållande"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Pixelperfekt"
 
 msgid "GBA Frameskip"
 msgstr ""

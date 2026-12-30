@@ -1,5 +1,5 @@
-msgid "16:9 Correction"
-msgstr "Correzione 16:9"
+msgid "TV Shape"
+msgstr "Formato TV"
 
 msgid "Additional coding"
 msgstr "Codice supplementare"
@@ -34,8 +34,8 @@ msgstr "Tastiera + mouse"
 msgid "Left Stick Pointer"
 msgstr "Puntatore stick sinistro"
 
-msgid "Maintain Aspect Ratio"
-msgstr "Mantieni Ascpect Ratio (Rapporto)"
+msgid "Original"
+msgstr "Originale"
 
 msgid "Auto"
 msgstr "Automatico"
@@ -529,8 +529,8 @@ msgstr ""
 msgid "Artwork Folder"
 msgstr "Cartella Artwork"
 
-msgid "Aspect Ratio Correction"
-msgstr "Correzione proporzioni"
+msgid "Aspect Ratio"
+msgstr "Proporzioni"
 
 msgid "Auto Snapshot"
 msgstr "Snapshot automatico"
@@ -655,14 +655,14 @@ msgstr "Da file .png"
 msgid "From game (SGB only)"
 msgstr "Dal gioco (solo SGB)"
 
-msgid "GB Fixed Pixel Ratio"
-msgstr "GB rapporto pixel fisso"
+msgid "GB Pixel Perfect"
+msgstr "GB Pixel perfetto"
 
 msgid "GB Screen Zoom"
 msgstr "Zoom schermo GB"
 
-msgid "GBA Fixed Pixel Ratio"
-msgstr "GBA rapporto pixel fisso"
+msgid "GBA Pixel Perfect"
+msgstr "GBA Pixel perfetto"
 
 msgid "GBA Frameskip"
 msgstr ""
