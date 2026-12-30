@@ -747,8 +747,8 @@ If your distribution has no `libsdl3-dev` package, leave it out and build SDL3 f
 ```sh
 git clone https://github.com/dborth/vbagx.git
 cd vbagx
-make linux -j3   # Linux    -> vbagx-linux
-./vbagx-linux
+make linux -j3   # Linux    -> executables/vbagx-linux
+./executables/vbagx-linux
 ```
 
 The released Linux build is made in the Steam Linux Runtime 4.0 SDK container, with SDL3, Tremor and mxml packaged in `lib/` beside the binary.

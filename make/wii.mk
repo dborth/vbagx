@@ -19,7 +19,7 @@ export	FREETYPE_LIBS		:=	`$(DEVKITPRO)/portlibs/ppc/bin/powerpc-eabi-pkg-config 
 #---------------------------------------------------------------------------------
 TARGET		:=	vbagx-wii
 TARGETDIR   :=  executables
-BUILD		:=	build_wii
+BUILD		:=	build/wii
 CORE_SOURCES	:=	source/vba source/vba/apu source/vba/common source/vba/gb source/vba/gba
 SOURCES		:=	source source/menu source/libgui source/widgets source/coverflow source/utils source/utils/sz \
 				source/drivers source/drivers/ogc source/drivers/ogc/wii \
@@ -75,7 +75,7 @@ LIBDIRS	:= $(PORTLIBS)
 # no real need to edit anything past this point unless you need to add additional
 # rules for different file extensions
 #---------------------------------------------------------------------------------
-ifneq ($(BUILD),$(notdir $(CURDIR)))
+ifeq ($(filter %/$(BUILD),$(CURDIR)),)
 #---------------------------------------------------------------------------------
 
 export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
