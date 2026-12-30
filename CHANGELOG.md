@@ -4,7 +4,7 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 
 ## Unreleased
 * **Aspect Ratio** replaces Aspect Ratio Correction. **Maintain Aspect Ratio** is now **Original**, and **Fixed Pixel Ratio** is now **Pixel Perfect**
-* GameCube / Wii: the picture’s shape now allows for how the video hardware scales it horizontally. On GameCube, **16:9 Correction** has moved to a **TV Shape** setting
+* On GameCube, **16:9 Correction** has moved to a **TV Shape** setting
 * Fixed uneven gaps between the bars of the controller battery icons, on TVs most of all
 * Fixed tilt not reaching the game in **Yoshi - Topsy-Turvy** (USA): the cartridge's tilt sensor is now enabled
 * **Players** screen in the in-game menu, replacing the one-controller-at-a-time player mapping windows. In a game for two or more, arrows beside the controller strip open one screen where each controller moves between players, and two controllers swap rather than doubling up. The Wii U GamePad is always Player 1. In a single-player game every controller is Player 1. The strip no longer has P1 to P4 labels

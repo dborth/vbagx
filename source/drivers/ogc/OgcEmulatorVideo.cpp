@@ -42,17 +42,12 @@ static bool IsWideTV()
  * DisplayPixelAspect
  *
  * How wide one horizontal drawing unit is, relative to the height of one
- * vertical unit, as the TV shows them. VI resamples the frame buffer to
- * viWidth samples, and those are not square: a 4:3 picture is about 704 of
- * them on a 480-line signal (702 on a 576-line one). TVs and video adapters
- * vary, so this is close rather than exact.
+ * vertical unit, assuming that unitsW x unitsH units fill the TV screen
  ***************************************************************************/
-static float DisplayPixelAspect(const GXRModeObj *mode, float unitsW, float unitsH)
+static float DisplayPixelAspect(float unitsW, float unitsH)
 {
-	const float sampleAspect = (mode->viTVMode >> 2) == VI_PAL ? 59.0f / 54.0f : 10.0f / 11.0f;
-	const float frameLines = mode->viHeight < 300 ? mode->viHeight * 2.0f : (float)mode->viHeight;
-	const float aspect = (mode->viWidth / unitsW) * sampleAspect / (frameLines / unitsH);
-	return IsWideTV() ? aspect * 4.0f / 3.0f : aspect;
+	const float screenShape = IsWideTV() ? 16.0f / 9.0f : 4.0f / 3.0f;
+	return screenShape * unitsH / unitsW;
 }
 
 /*** GX ***/
@@ -520,7 +515,7 @@ void OgcEmulatorVideo::recalculateScaling()
 		MaxStretchRatio = 1.0f;
 
 	// The projection is 640 x 480 units across the whole frame buffer (see resetVideo)
-	const float pixelAspect = DisplayPixelAspect(videoDriver->getVideoMode(), 640, 480);
+	const float pixelAspect = DisplayPixelAspect(640, 480);
 	const float areaAspectRatio = (640.0f / 480.0f) * pixelAspect; // the frame buffer's shape on the TV
 
 	GameboyAspectRatio = ((vwidth * 1.0) / vheight);
