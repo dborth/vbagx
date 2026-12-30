@@ -52,7 +52,7 @@ CXXFLAGS	=	$(CFLAGS) -fno-exceptions -fno-rtti -fno-threadsafe-statics
 LDFLAGS		=	-g -O3 $(MACHDEP) -Wl,-Map,$(notdir $@).map -Wl,--gc-sections
 LDFLAGS		+=	-L../buildtools
 # One linker-reserved MEM1 block holds the embedded assets' load image and, after boot, the JIT arena /
-# menu+GB heap (see wii_mem.ld). Size in MB: the single source of truth for JIT_ARENA_SIZE and the linker.
+# menu+GB heap (see make/wii_mem.ld). Size in MB: the single source of truth for JIT_ARENA_SIZE and the linker.
 JIT_ARENA_MB	?=	16
 CFLAGS		+=	-DJIT_ARENA_MB=$(JIT_ARENA_MB)
 WII_LD		?=	rvl.ld
@@ -79,7 +79,7 @@ ifneq ($(BUILD),$(notdir $(CURDIR)))
 #---------------------------------------------------------------------------------
 
 export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
-export WII_MEM_LD	:=	$(CURDIR)/wii_mem.ld
+export WII_MEM_LD	:=	$(CURDIR)/make/wii_mem.ld
 
 export VPATH	:=	$(foreach dir,$(SOURCES),$(CURDIR)/$(dir)) \
 					$(foreach dir,$(DATA),$(CURDIR)/$(dir))
@@ -138,7 +138,7 @@ export OUTPUT	:=	$(CURDIR)/$(TARGETDIR)/$(TARGET)
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
 	@[ -d $(TARGETDIR) ] || mkdir -p $(TARGETDIR)
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/Makefile.wii
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(CURDIR)/make/wii.mk
 
 #---------------------------------------------------------------------------------
 clean:

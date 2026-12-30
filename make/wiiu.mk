@@ -122,7 +122,7 @@ export OUTPUT	:=	$(TOPDIR)/$(EXECUTABLES)/$(TARGET)
 $(BUILD):
 	@[ -d $@ ] || mkdir -p $@
 	@[ -d $(TOPDIR)/$(EXECUTABLES) ] || mkdir -p $(TOPDIR)/$(EXECUTABLES)
-	@$(MAKE) --no-print-directory -C $(BUILD) -f $(TOPDIR)/Makefile.wiiu
+	@$(MAKE) --no-print-directory -C $(BUILD) -f $(TOPDIR)/make/wiiu.mk
 	
 #---------------------------------------------------------------------------------
 clean:
@@ -146,9 +146,9 @@ $(OUTPUT).wuhb: $(OUTPUT).rpx
 		--name="Visual Boy Advance GX" \
 		--short-name="Visual Boy Advance GX" \
 		--author="dborth" \
-		--icon=$(TOPDIR)/meta/icon.png \
-		--tv-image=$(TOPDIR)/meta/tv_splash.png \
-		--drc-image=$(TOPDIR)/meta/drc_splash.png
+		--icon=$(TOPDIR)/data/meta/icon.png \
+		--tv-image=$(TOPDIR)/data/meta/tv_splash.png \
+		--drc-image=$(TOPDIR)/data/meta/drc_splash.png
 
 $(OUTPUT).rpx: $(OUTPUT).elf
 $(OUTPUT).elf: $(OFILES)

@@ -1,4 +1,4 @@
-<h1 align="center"><img src="doc/logo.svg" alt="Visual Boy Advance GX" width="400"></h1>
+<h1 align="center"><img src="data/svg/logo/logo.svg" alt="Visual Boy Advance GX" width="400"></h1>
 
 [github.com/dborth/vbagx](https://github.com/dborth/vbagx) — GPL licensed
 
@@ -718,10 +718,10 @@ Follow it through to the end of the dependency steps, then:
 ```sh
 git clone https://github.com/dborth/vbagx.git
 cd vbagx
-make -f Makefile.wii -j3     # Wii      -> executables/vbagx-wii.dol
-make -f Makefile.gc -j3      # GameCube -> executables/vbagx-gc.dol
-make -f Makefile.wiiu -j3    # Wii U    -> executables/vbagx-wiiu.wuhb
-make -f Makefile.switch -j3  # Switch   -> executables/vbagx-switch.nro
+make wii -j3     # Wii      -> executables/vbagx-wii.dol
+make gc -j3      # GameCube -> executables/vbagx-gc.dol
+make wiiu -j3    # Wii U    -> executables/vbagx-wiiu.wuhb
+make switch -j3  # Switch   -> executables/vbagx-switch.nro
 ```
 
 Besides the libgui dependencies, Visual Boy Advance GX also needs `mxml`. On GameCube, Wii
@@ -747,7 +747,7 @@ If your distribution has no `libsdl3-dev` package, leave it out and build SDL3 f
 ```sh
 git clone https://github.com/dborth/vbagx.git
 cd vbagx
-make -f Makefile.linux -j3   # Linux    -> vbagx-linux
+make linux -j3   # Linux    -> vbagx-linux
 ./vbagx-linux
 ```
 

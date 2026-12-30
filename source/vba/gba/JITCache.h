@@ -54,7 +54,7 @@
 
 #if defined(HW_RVL)
 #ifndef JIT_ARENA_MB
-#define JIT_ARENA_MB					16 // normally set by Makefile.wii, which also sizes the linker-reserved MEM1 block (wii_mem.ld)
+#define JIT_ARENA_MB					16 // normally set by make/wii.mk, which also sizes the linker-reserved MEM1 block (make/wii_mem.ld)
 #endif
 #define JIT_ARENA_SIZE					(1024 * 1024 * JIT_ARENA_MB) // must stay <= 32MB: `b` reach
 #define HASH_TABLE_SIZE					65536

@@ -104,7 +104,7 @@ struct CoreMemoryOverlay {
 #endif
 
 #ifdef HW_RVL
-// The core overlay is not a C++ object: it is a block of MEM1 reserved by the linker (wii_mem.ld) that
+// The core overlay is not a C++ object: it is a block of MEM1 reserved by the linker (make/wii_mem.ld) that
 // first holds the embedded assets' load image. AssetsRelocate() moves the assets to MEM2, after which
 // the whole block is the overlay (JIT arena / menu heap / GB heap) - no MEM1 is stranded.
 extern "C" {
@@ -120,7 +120,7 @@ static union CoreMemoryOverlay &coreMem = *reinterpret_cast<union CoreMemoryOver
 // Must run before any embedded asset is used and before coreMem is used.
 static void AssetsRelocate()
 {
-	// linker/code must agree on the block size (Makefile.wii JIT_ARENA_MB feeds both)
+	// linker/code must agree on the block size (make/wii.mk JIT_ARENA_MB feeds both)
 	if((size_t)(__jit_region_end - __jit_region_start) != sizeof(union CoreMemoryOverlay) ||
 	   ((uintptr_t)__jit_region_start & 31))
 		abort();

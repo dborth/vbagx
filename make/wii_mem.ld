@@ -22,7 +22,7 @@
  * The tail is deliberately not zeroed by crt0 (outside __bss_start..__bss_end): nothing may rely
  * on zero-init of the region. The mspace/JIT code initialises what it uses.
  *
- * Makefile.wii prefixes the sections of every bin2o object with .mem2 (.rodata -> .mem2.rodata) so
+ * make/wii.mk prefixes the sections of every bin2o object with .mem2 (.rodata -> .mem2.rodata) so
  * the stock .rodata rule does not claim them first.
  *
  * NOTE: ld requires this INSERT script before the main script (-T order).
@@ -31,7 +31,7 @@
  * at [0x933e0000, 0x93400000). memmanager.cpp sets __myArena2Hi to __assets_mem2_start so libogc2's
  * MEM2 arena ends below the asset image.
  *
- * __jit_region_size comes from Makefile.wii (--defsym, from JIT_ARENA_MB); memmanager.cpp aborts at
+ * __jit_region_size comes from make/wii.mk (--defsym, from JIT_ARENA_MB); memmanager.cpp aborts at
  * startup if it disagrees with JIT_ARENA_SIZE.
  */
 PROVIDE(__jit_region_size = 16M);
@@ -68,7 +68,7 @@ SECTIONS
 }
 INSERT AFTER .bss;
 
-ASSERT(__assets_mem2_end <= MEM2_ASSETS_TOP, "MEM2 asset image overruns the IPC buffer region: lower MEM2_ASSETS_BASE in wii_mem.ld")
+ASSERT(__assets_mem2_end <= MEM2_ASSETS_TOP, "MEM2 asset image overruns the IPC buffer region: lower MEM2_ASSETS_BASE in make/wii_mem.ld")
 ASSERT(__assets_lma_end  <= HBC_LD_MAX_ADDR, "DOL load image extends past what the Homebrew Channel will load")
 ASSERT(SIZEOF(.assets)   <= __jit_region_size, "embedded assets are larger than the MEM1 core region (raise JIT_ARENA_MB)")
 ASSERT(__bss_end <= __jit_region_start, "crt0 would clear into the core region")
