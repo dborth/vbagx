@@ -1,4 +1,4 @@
-# Visual Boy Advance GX
+<h1 align="center"><img src="doc/logo.svg" alt="Visual Boy Advance GX" width="400"></h1>
 
 [github.com/dborth/vbagx](https://github.com/dborth/vbagx) — GPL licensed
 
@@ -6,9 +6,31 @@ Visual Boy Advance GX is a Game Boy / Game Boy Color / Game Boy Advance emulator
 
 Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your console needs to be set up to run unsigned code first. If you haven't done that yet, jump to **[Installation](#installation)** below; it links to a step-by-step guide for whichever console you have.
 
+## Nightly Builds
+
+Every push builds automatically. Grab the latest continuous-integration build:
+
+| Platform                    | Status                             | Download                                      |
+|-----------------------------|------------------------------------|-----------------------------------------------|
+| Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wii]            |
+| GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-gamecube]       |
+| Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wiiu]           |
+| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-switch]         |
+| Linux (SteamOS)             | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-linux]          |
+
+[Actions]: https://github.com/dborth/vbagx/actions/workflows/build.yml
+[Build]: https://github.com/dborth/vbagx/actions/workflows/build.yml/badge.svg
+[Download]: https://img.shields.io/badge/Download-blue
+[vbagx-wii]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Wii.zip
+[vbagx-gamecube]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-GameCube.zip
+[vbagx-wiiu]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-WiiU.zip
+[vbagx-switch]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Switch.zip
+[vbagx-linux]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Linux.tar.gz
+
+> The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via VC-style injection for GamePad support. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
+
 ## Table of Contents
 
-- [Nightly Builds](#nightly-builds)
 - [Features](#features)
 - [Installation](#installation)
   - [All Platforms: SD Card & Folder Layout](#all-platforms-sd-card--folder-layout)
@@ -48,31 +70,6 @@ Visual Boy Advance GX is homebrew — it isn't signed by Nintendo, so your conso
 - [Links](#links)
 
 > 📜 Looking for version notes? They're in the **[CHANGELOG.md](CHANGELOG.md)**.
-
----
-
-## Nightly Builds
-
-Every push builds automatically. Grab the latest continuous-integration build:
-
-| Platform                    | Status                             | Download                                      |
-|-----------------------------|------------------------------------|-----------------------------------------------|
-| Wii / vWii                  | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wii]            |
-| GameCube                    | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-gamecube]       |
-| Wii U                       | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-wiiu]           |
-| Switch                      | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-switch]         |
-| Linux (SteamOS)             | [![Build Status][Build]][Actions]  | [![Download][Download]][vbagx-linux]          |
-
-[Actions]: https://github.com/dborth/vbagx/actions/workflows/build.yml
-[Build]: https://github.com/dborth/vbagx/actions/workflows/build.yml/badge.svg
-[Download]: https://img.shields.io/badge/Download-blue
-[vbagx-wii]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Wii.zip
-[vbagx-gamecube]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-GameCube.zip
-[vbagx-wiiu]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-WiiU.zip
-[vbagx-switch]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Switch.zip
-[vbagx-linux]: https://github.com/dborth/vbagx/releases/download/Pre-release/VisualBoyAdvanceGX-Linux.tar.gz
-
-> The Wii build also runs unmodified in **vWii** (the Wii U's built-in Wii-compatibility mode), including via VC-style injection for GamePad support. The Wii U build is a separate, **native** Wii U (Aroma) application — see [Wii U](#wii-u) below for how the three options compare.
 
 ---
 
