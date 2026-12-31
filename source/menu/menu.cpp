@@ -104,8 +104,9 @@ static_assert((int)GameBrowserView::List == BROWSERVIEW_LIST && (int)GameBrowser
 #ifdef CURSOR_SUPPORT
 GuiImageData * pointer[4];
 GuiImage cursorImg[4];
-#ifdef HW_RVL
-// cursor textures (4 x 40x56 RGBA): allocated in MEM2 by InitGUI
+#if defined(HW_RVL) || defined(HW_DOL)
+// Cursor textures (4 x 40x56 RGBA), allocated once by InitGUI. They last the whole run, so they can't come from
+// the menu heap (where createTexture() puts textures): that is destroyed when a game starts.
 static uint8_t (*pointerTexture)[40 * 56 * 4];
 #endif
 #endif
@@ -780,8 +781,12 @@ static int WindowPrompt(const char *title, const char *msg, const char *btn1Labe
 void InitGUI()
 {
 	#ifdef CURSOR_SUPPORT
+	#if defined(HW_RVL) || defined(HW_DOL)
 	#ifdef HW_RVL
 	pointerTexture = (uint8_t (*)[40 * 56 * 4]) mem2_memalign(32, 4 * 40 * 56 * 4);
+	#else
+	pointerTexture = (uint8_t (*)[40 * 56 * 4]) memalign(32, 4 * 40 * 56 * 4);
+	#endif
 	pointer[0] = new GuiImageData(player1_point_png, pointerTexture[0]);
 	pointer[1] = new GuiImageData(player2_point_png, pointerTexture[1]);
 	pointer[2] = new GuiImageData(player3_point_png, pointerTexture[2]);
