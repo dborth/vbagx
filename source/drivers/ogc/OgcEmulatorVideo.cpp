@@ -117,6 +117,12 @@ static camera cam = { {0.0F, 0.0F, 0.0F},
                       {0.0F, 0.0F, -0.5F}
                     };
 
+// Lines that fill the screen
+static float ScreenLines(const GXRModeObj *mode)
+{
+	return (mode->viTVMode >> 2) == VI_PAL ? 576.0f : 480.0f;
+}
+
 /****************************************************************************
  * Scanline / FPS overlay support
  ***************************************************************************/
@@ -608,7 +614,7 @@ void OgcEmulatorVideo::recalculateScaling()
 		vpH = (float)vmode->efbHeight;
 	}
 
-	GXRModeObj *menu_vmode = videoDriver->findVideoMode();
+	GXRModeObj *menu_vmode = videoDriver->findMenuMode();
 
 	// 1. Projection bounds (The geometry quad drawn by the emulator)
 	// Base Ortho matrix is [-320, 320] width and [-240, 240] height.
@@ -627,7 +633,9 @@ void OgcEmulatorVideo::recalculateScaling()
 	// 3. Map EFB pixels to Physical TV (VI) pixels
 	// The copy stretches the full EFB to the physical VI dimensions
 	float efb_to_vi_x = (float)vmode->viWidth / (float)vmode->fbWidth;
-	float efb_to_vi_y = (float)vmode->viHeight / (float)vmode->efbHeight;
+	// (PAL has more lines to the screen than NTSC: the game's are counted in the menu's terms)
+	const float viHeight = vmode->viHeight * ScreenLines(menu_vmode) / ScreenLines(vmode);
+	float efb_to_vi_y = viHeight / (float)vmode->efbHeight;
 
 	float physGameWidth  = efbGameWidth * efb_to_vi_x;
 	float physGameHeight = efbGameHeight * efb_to_vi_y;
@@ -655,7 +663,7 @@ void OgcEmulatorVideo::recalculateScaling()
 
 	// X/Y offsets are calculated dynamically from the 320/240 true center point
 	gameScreenPng.xoffset = targetCenterX - (fullWidth / 2.0f);
-	gameScreenPng.yoffset = targetCenterY - (fullHeight / 2.0f);
+	gameScreenPng.yoffset = targetCenterY - (viHeight * vi_to_menu_y / 2.0f);
 
 	// The game quad's rect on the canvas, for mapping the pointer to the picture
 	frameW = targetWidth;

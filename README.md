@@ -430,9 +430,9 @@ The **General Mappings** screen (reached from Button Mappings) also lets you con
 
 | Setting | Options |
 |---|---|
-| **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p) |
+| **Output Mode** *(GameCube/Wii only)* | Automatic (recommended), NTSC (480i), NTSC (480p), PAL (576i), European RGB (240i), NTSC (240p), European RGB (240p). Applies to the game; the menu uses the console's preferred mode |
 | **Aspect Ratio** | **Original** keeps the handheld’s square pixels, **Partial Stretch**, **Stretch to Fit** |
-| **TV Shape** *(GameCube only)* | 4:3 or 16:9. Tells the emulator which TV it is drawing on; the Wii, Wii U, Switch and Linux detect it |
+| **TV Shape** *(GameCube only)* | 4:3 or 16:9. Tells the emulator which TV it is drawing on; the Wii, Wii U, Switch and Linux detect it. Applies to the menu and games, and is also in Settings - Menu |
 | **Bilinear Filtering** | On/Off — has no effect when Sharp Bilinear is selected as the Wii U, Switch or Linux upscaling filter (the setting shows **N/A**), since that filter does its own filtering |
 | **Hardware Softening** *(GameCube/Wii only)* | Off, Auto, Sharp, Soft |
 | **Upscaling** | GameCube/Wii: None, hq2x, hq2x Soft, hq2x Bold, Scale2x, TV Mode, 2xBR, 2xBR-lv1, DDT · Wii U, Switch and Linux: None, ScaleFX, Sharp Bilinear |
