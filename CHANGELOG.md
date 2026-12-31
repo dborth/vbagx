@@ -28,6 +28,7 @@ All notable changes to Visual Boy Advance GX are recorded here, newest first. Fo
 * GameCube: the picture is now as wide on screen as on the Wii, with narrower borders at the sides
 * GameCube / Wii: **Output Mode** now applies only to the game. The menu always uses the console’s preferred video mode
 * GameCube: **TV Shape** also applies to the menu, and is in **Settings - Menu** as well as the game’s video settings
+* Fixed a button staying enlarged when the D-pad moved the highlight off it after a pointer had been over it
 
 ## 3.1.0 - December 24, 2026
 * **Nintendo Switch.** A native build for Switch, run from the Homebrew Menu, in handheld and docked mode with output up to 1080p. Menus, sound, saves, cheats, the game list, and storage (SD, up to three USB drives, and SMB network shares) all work as on the other versions, with the touch screen in the menus and the **ScaleFX** and **Sharp Bilinear** upscalers plus scanlines. Pro Controller, Joy-Con pairs, handheld mode and a single sideways Joy-Con each have their own button mappings, tilt games work with the motion sensors, and the in-game menu opens with the right stick or L + R + +, since the Switch does not give applications the HOME button. Pressing HOME, sleeping the console, or closing the software saves first. Saves and snapshots are interchangeable with the Wii, Wii U and GameCube versions. See [README.md](https://github.com/dborth/vbagx#switch).
