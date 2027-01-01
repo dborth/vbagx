@@ -19,7 +19,7 @@ TARGETDIR	:=	executables
 BUILD		:=	build/linux
 
 CORE_SOURCES	:=	source/vba source/vba/apu source/vba/common source/vba/gb source/vba/gba
-SOURCES		:=	source source/menu source/libgui source/widgets source/coverflow source/utils source/utils/sz \
+SOURCES		:=	source source/menu source/libgui source/widgets source/coverflow source/utils source/utils/sz source/printer \
 				source/drivers source/drivers/sdl \
 				source/goomba source/goomba/minilzo-2.06 \
 				$(CORE_SOURCES)

@@ -21,7 +21,7 @@ TARGET		:=	vbagx-gc
 TARGETDIR   :=  executables
 BUILD		:=	build/gc
 CORE_SOURCES	:=	source/vba source/vba/apu source/vba/common source/vba/gb source/vba/gba
-SOURCES		:=	source source/menu source/libgui source/widgets source/coverflow source/utils source/utils/sz \
+SOURCES		:=	source source/menu source/libgui source/widgets source/coverflow source/utils source/utils/sz source/printer \
 				source/drivers source/drivers/ogc source/drivers/ogc/gamecube source/drivers/ogc/gamecube/vm \
 				source/goomba source/goomba/minilzo-2.06 \
 				$(CORE_SOURCES)
