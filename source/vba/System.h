@@ -24,7 +24,7 @@ struct EmulatedSystem {
   int emuCount;
 };
 
-extern void systemGbPrint(u8 *,int,int,int,int,int);
+extern void systemGbPrint(const u8 * shades, int height, int margins);
 extern void systemDrawScreen();
 // updates the joystick data
 extern bool systemReadJoypads();

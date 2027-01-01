@@ -10,6 +10,7 @@
 
 #include "vbagx.h"
 #include "vbasupport.h"
+#include "gbprint.h"
 #include "savemode.h"
 #include "preferences.h"
 #include "bundle.h"
@@ -276,6 +277,7 @@ static void SaveAppData(bool screenshotIsCurrent)
 {
 	SavePrefsAndWait(); // exit is the one time we wait for settings to reach the device
 
+	GbPrintSavePngs();
 	AutoSaveOnQuit(screenshotIsCurrent);
 }
 

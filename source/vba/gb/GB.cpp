@@ -4426,7 +4426,7 @@ void gbEmulate(int ticksToStop) {
 					gbSerialBits++;
 					if (gbSerialBits == 8) {
 						// end of transmission
-						if (gbSerialFunction) // external device
+						if (gbSerialFunction && (gbMemory[0xff02] & 1)) // external device, on our clock
 							gbMemory[0xff01] = gbSerialFunction(gbMemory[0xff01]);
 						else
 							gbMemory[0xff01] = 0xff;

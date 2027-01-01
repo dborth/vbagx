@@ -262,6 +262,10 @@ struct SEmuSettings
 	char	borderFolder[MAXPATHLEN];  // Path to Super Game Boy border files
 
 	SmbShareInfo smbShare; // host/share/user/password for DEVICE_SMB
+
+	int		gbPrinterMode;  // GBPRINT_*: where Game Boy Printer output goes
+	int		gbPrinterPaper; // PRN_LETTER or PRN_A4
+	char	gbPrinterAddress[16]; // IP of the printer; empty: search for one
 };
 
 void ExitApp();

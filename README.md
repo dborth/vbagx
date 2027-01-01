@@ -780,3 +780,15 @@ And many others who have contributed over the years!
 - [Mocha](https://github.com/wiiu-env/MochaPayload) — USB storage access for the native Wii U build
 - [Bloopair](https://github.com/GaryOderNichts/Bloopair) — Bluetooth controller pairing for the native Wii U build
 - [Change History (CHANGELOG.md)](CHANGELOG.md)
+
+## Game Boy Printer
+
+Games that support the Game Boy Printer can print. Set **Game Boy Printer** in a
+game's emulation settings to Off, Save PNG (the default), Print, or Print and save
+PNG. Printouts are saved or printed the next time you open the menu.
+
+PNGs go to the screenshots folder. Printing uses a network printer that takes IPP
+(PWG raster or Apple raster) or PCL on port 9100, found automatically or by the IP
+address you enter. The printing code in `source/printer` comes from
+[libwiiinput](https://github.com/quatric/libwiiinput) and is licensed under the
+GNU AGPL v3.

@@ -45,6 +45,7 @@
 #include "mappingui.h"
 #include "menupopover.h"
 #include "gamesettings.h"
+#include "gbprint.h"
 #include "modetabs.h"
 #include "listcontrols.h"
 #include "libgui/Gui.h"
@@ -4190,7 +4191,8 @@ static int MenuSettingsEmulation()
 
 	enum SettingID {
 		SET_NONE = -1, SET_DYNAREC, SET_FRAMESKIP, SET_HW, SET_SGB_BORDER,
-		SET_CUSTOM_PAL, SET_MONO_PAL, SET_MONO_COLOR, SET_FPS, SET_UTC
+		SET_CUSTOM_PAL, SET_MONO_PAL, SET_MONO_COLOR, SET_FPS, SET_UTC,
+		SET_PRINTER, SET_PRINTER_IP, SET_PRINTER_PAPER
 	};
 
 	SettingID optionMap[32];
@@ -4215,6 +4217,12 @@ static int MenuSettingsEmulation()
 
 	optionMap[i] = SET_FPS;   sprintf(options.name[i++], "Show Framerate");
 	optionMap[i] = SET_UTC;   sprintf(options.name[i++], "Offset from UTC (hours)");
+
+	if (!IsGBAGame()) {
+		optionMap[i] = SET_PRINTER;       sprintf(options.name[i++], "Game Boy Printer");
+		optionMap[i] = SET_PRINTER_IP;    sprintf(options.name[i++], "Printer IP Address");
+		optionMap[i] = SET_PRINTER_PAPER; sprintf(options.name[i++], "Printer Paper");
+	}
 
 	options.length = i;
 
@@ -4246,6 +4254,7 @@ static int MenuSettingsEmulation()
 	const char* hwNames[]     = {"Auto", "Game Boy Color", "Super Game Boy", "Game Boy", "Game Boy Advance", "Super Game Boy 2"};
 	const char* borderNames[] = {"Off", "From game (SGB only)", "From .png file"};
 	const char* fpsNames[]    = {"Off", "Actual", "Core (Unbound)"};
+	const char* printerNames[] = {"Off", "Save PNG", "Print", "Print and save PNG"};
 
 	int initialGBHardware = EmuSettings.gbHardware;
 	int initialBasicPalette = EmuSettings.basicPalette;
@@ -4284,6 +4293,14 @@ static int MenuSettingsEmulation()
 					if (EmuSettings.offsetMinutesUtc > 60*14) EmuSettings.offsetMinutesUtc = -60*12;
 					else if (EmuSettings.offsetMinutesUtc < -60*12) EmuSettings.offsetMinutesUtc = 60*14;
 					break;
+				case SET_PRINTER:
+					StepSetting(EmuSettings.gbPrinterMode, dir, GBPRINT_LENGTH);
+					GbPrintApplySettings();
+					break;
+				case SET_PRINTER_IP:
+					if(!step) OnScreenKeyboard(EmuSettings.gbPrinterAddress, sizeof(EmuSettings.gbPrinterAddress));
+					break;
+				case SET_PRINTER_PAPER: EmuSettings.gbPrinterPaper ^= 1; break;
 				default: break;
 			}
 		}
@@ -4305,6 +4322,9 @@ static int MenuSettingsEmulation()
 					case SET_MONO_COLOR: sprintf(val, "%s", EmuSettings.colorize ? "On" : "Off"); break;
 					case SET_FPS:        sprintf(val, "%s", fpsNames[EmuSettings.displayFrameRate]); break;
 					case SET_UTC:        sprintf(val, "%+.2f", EmuSettings.offsetMinutesUtc / 60.0); break;
+					case SET_PRINTER:       sprintf(val, "%s", printerNames[EmuSettings.gbPrinterMode & GBPRINT_BOTH]); break;
+					case SET_PRINTER_IP:    sprintf(val, "%s", EmuSettings.gbPrinterAddress[0] ? EmuSettings.gbPrinterAddress : "Auto"); break;
+					case SET_PRINTER_PAPER: sprintf(val, "%s", EmuSettings.gbPrinterPaper ? "A4" : "Letter"); break;
 					default: break;
 				}
 			}
@@ -5872,6 +5892,49 @@ static void FitMenuToTv(std::unique_ptr<Menu> & menuInstance)
 /****************************************************************************
  * MainMenu
  ***************************************************************************/
+struct GbPrintTask {
+	char error[160];
+	bool ok;
+};
+
+static int PrintGbPagesTask(void * arg)
+{
+	GbPrintTask * task = (GbPrintTask *)arg;
+	task->ok = GbPrintSendToPrinter(task->error, sizeof(task->error));
+	return 0;
+}
+
+//! Saves and prints what the game sent to the Game Boy Printer
+static void DeliverGbPrints()
+{
+	if(EmuSettings.gbPrinterMode == GBPRINT_OFF || GbPrintPending() == 0)
+		return;
+
+	GbPrintTask task = { "", true };
+
+	if(!GbPrintSavePngs())
+		snprintf(task.error, sizeof(task.error), "The PNG could not be saved.");
+
+	if((EmuSettings.gbPrinterMode & GBPRINT_PRINTER) && GbPrintPending() > 0) {
+		GbPrintTask print = { "", true };
+		ShowAction("Printing...");
+		if(RunOnWorkerThread(PrintGbPagesTask, &print)) {
+			while(!IsWorkerThreadFinished()) {
+				if(!UpdateGui()) break;
+			}
+			while(!IsWorkerThreadFinished()) // print uses this stack
+				usleep(THREAD_SLEEP);
+		}
+		CancelAction();
+		if(!print.ok)
+			memcpy(task.error, print.error, sizeof(task.error));
+	}
+
+	// "Keep" is also the answer when no prompt can be shown
+	if(task.error[0] && WindowPrompt("Game Boy Printer", task.error, "Discard", "Retry Later", false))
+		GbPrintDiscard();
+}
+
 static int FirstRunTask(void *) {
 	AutoDetectDevices();
 	CreateMissingDirectories();
@@ -5941,6 +6004,9 @@ void MainMenu (int selection)
 
 	if(currentMenu == MENU_GAMESELECTION)
 		bgMusic->play();
+
+	if(currentMenu == MENU_GAME)
+		DeliverGbPrints();
 
 	while(currentMenu != MENU_EXIT || !ROMLoaded)
 	{

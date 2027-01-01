@@ -244,6 +244,9 @@ preparePrefsData ()
 	createXMLSetting("musicVolume", "Music Volume", toStr(EmuSettings.musicVolume));
 	createXMLSetting("sfxVolume", "Sound Effects Volume", toStr(EmuSettings.sfxVolume));
 	createXMLSetting("rumble", "Rumble", BtoStr(EmuSettings.rumble));
+	createXMLSetting("gbPrinterMode", "Game Boy Printer", toStr(EmuSettings.gbPrinterMode));
+	createXMLSetting("gbPrinterPaper", "Game Boy Printer Paper", toStr(EmuSettings.gbPrinterPaper));
+	createXMLSetting("gbPrinterAddress", "Game Boy Printer IP", EmuSettings.gbPrinterAddress);
 	createXMLSetting("stickPointer", "Left Stick Pointer", BtoStr(EmuSettings.stickPointer));
 	createXMLSetting("language", "Language", toStr(EmuSettings.language));
 	createXMLSetting("previewImage", "Preview Image", toStr(EmuSettings.previewImage));
@@ -580,6 +583,9 @@ static bool decodePrefsData ()
 	loadXMLSetting(&EmuSettings.musicVolume, "musicVolume");
 	loadXMLSetting(&EmuSettings.sfxVolume, "sfxVolume");
 	loadXMLSetting(&EmuSettings.rumble, "rumble");
+	loadXMLSetting(&EmuSettings.gbPrinterMode, "gbPrinterMode");
+	loadXMLSetting(&EmuSettings.gbPrinterPaper, "gbPrinterPaper");
+	loadXMLSetting(EmuSettings.gbPrinterAddress, "gbPrinterAddress", sizeof(EmuSettings.gbPrinterAddress));
 	loadXMLSetting(&EmuSettings.stickPointer, "stickPointer");
 	loadXMLSetting(&EmuSettings.language, "language");
 	loadXMLSetting(&EmuSettings.previewImage, "previewImage");
@@ -868,6 +874,9 @@ void DefaultSettings()
 	EmuSettings.musicVolume = 20;
 	EmuSettings.sfxVolume = 40;
 	EmuSettings.rumble = true;
+	EmuSettings.gbPrinterMode = 1; // save PNGs; GBPRINT_PNG
+	EmuSettings.gbPrinterPaper = 0;
+	EmuSettings.gbPrinterAddress[0] = 0;
 	EmuSettings.stickPointer = true;
 	EmuSettings.previewImage = PREVIEWIMAGE_COVER;
 	EmuSettings.browserView = BROWSERVIEW_LIST;

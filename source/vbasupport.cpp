@@ -34,6 +34,7 @@
 #include "gamesettings.h"
 #include "gbaoverrides.h"
 #include "gameborder.h"
+#include "gbprint.h"
 #include "preferences.h"
 #include "drivers/Time.h"
 #include "drivers/InputController.h"
@@ -387,8 +388,6 @@ void systemFrame()
 /****************************************************************************
 * System
 ****************************************************************************/
-
-void systemGbPrint(uint8_t *,int,int,int, int) {}
 
 static char lastSystemMessage[128];
 
@@ -1877,6 +1876,7 @@ void InitGBGame() {
 	gbSoundReset();
 	gbSoundSetDeclicking(true);
 	gbReset();
+	GbPrintReset();
 }
 
 bool LoadVBAROM()
